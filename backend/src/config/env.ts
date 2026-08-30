@@ -21,6 +21,12 @@ const envSchema = z.object({
   FETCH_TIMEOUT_MS: z.coerce.number().default(10000),
   FETCH_MAX_BYTES: z.coerce.number().default(10 * 1024 * 1024), // 10MB
 
+  // ── Rate limiting ──
+  // Requests per minute per account, on top of the broad per-IP ceiling. A
+  // user's browser session and every API key they own draw on this one budget,
+  // so a key buys no extra throughput.
+  API_RATE_LIMIT_PER_MINUTE: z.coerce.number().default(240),
+
   // ── AI recipe assistant (OpenRouter) ──
   // Leaving OPENROUTER_API_KEY empty disables the assistant entirely: the API
   // reports it as unavailable and the frontend hides the chat option.
