@@ -32,7 +32,7 @@ export async function postApiKey(req: Request, res: Response): Promise<void> {
       name,
       expiresAt: expiresAt ? new Date(expiresAt) : null,
     });
-    logger.info({ userId, apiKeyId: created.key.id, expiresAt }, 'API key created');
+    logger.info({ userId, recordId: created.key.id, expiresAt }, 'API key created');
     res.status(201).json(created);
   } catch (err) {
     if (err instanceof ApiKeyLimitError) {
@@ -51,6 +51,6 @@ export async function deleteApiKey(req: Request, res: Response): Promise<void> {
     res.status(404).json({ error: 'API key not found' });
     return;
   }
-  logger.info({ userId, apiKeyId: id }, 'API key revoked');
+  logger.info({ userId, recordId: id }, 'API key revoked');
   res.status(204).send();
 }

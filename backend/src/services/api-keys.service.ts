@@ -12,9 +12,9 @@ import { prisma } from '../lib/prisma.js';
  * a fast digest stand in for a password hash on a per-request path.
  */
 
-export const API_KEY_PREFIX = 'rv_';
+export const TOKEN_PREFIX = 'rv_';
 /** How much of the token the UI is allowed to keep, to tell keys apart. */
-const DISPLAY_PREFIX_LENGTH = API_KEY_PREFIX.length + 8;
+const DISPLAY_PREFIX_LENGTH = TOKEN_PREFIX.length + 8;
 const TOKEN_BYTES = 32;
 
 /** Names are the user's own label; long enough to be useful, short enough to render. */
@@ -40,10 +40,19 @@ export interface ApiKeySummary {
 }
 
 export function looksLikeApiKey(token: string): boolean {
-  return token.startsWith(API_KEY_PREFIX);
+  return token.startsWith(TOKEN_PREFIX);
 }
 
-function hashToken(token: string): string {
+/**
+ * A plain SHA-256, deliberately — do not "upgrade" this to argon2 or bcrypt.
+ *
+ * Those exist to make *guessable* secrets expensive to attack. This token is
+ * 256 bits of CSPRNG output with no structure to guess, so a slow KDF buys
+ * nothing against it, while costing a hash on every single API request and
+ * giving up the indexed single-row lookup that makes that request cheap (a
+ * salted digest cannot be looked up, only compared row by row).
+ */
+function digestToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
@@ -96,12 +105,12 @@ export async function createApiKey(
   });
   if (live >= MAX_KEYS_PER_USER) throw new ApiKeyLimitError();
 
-  const token = API_KEY_PREFIX + randomBytes(TOKEN_BYTES).toString('base64url');
+  const token = TOKEN_PREFIX + randomBytes(TOKEN_BYTES).toString('base64url');
   const created = await prisma.apiKey.create({
     data: {
       userId,
       name: input.name,
-      keyHash: hashToken(token),
+      keyHash: digestToken(token),
       prefix: token.slice(0, DISPLAY_PREFIX_LENGTH),
       expiresAt: input.expiresAt,
     },
@@ -147,7 +156,7 @@ export interface ApiKeyAuthFailure {
  * path re-checks it: a key outlives the account it belongs to otherwise.
  */
 export async function authenticateApiKey(token: string): Promise<ApiKeyAuthSuccess | ApiKeyAuthFailure> {
-  const digest = hashToken(token);
+  const digest = digestToken(token);
   const key = await prisma.apiKey.findUnique({
     where: { keyHash: digest },
     include: { user: { select: { status: true } } },

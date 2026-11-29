@@ -17,11 +17,11 @@ import type { AuthenticatedRequest, Principal } from '../types/index.js';
 
 const BEARER = 'Bearer ';
 /** Accepted as an alternative to Authorization, which is what most API clients reach for first. */
-const API_KEY_HEADER = 'x-api-key';
+const CREDENTIAL_HEADER = 'x-api-key';
 
 function readCredential(req: Request): string | null {
-  const apiKeyHeader = req.headers[API_KEY_HEADER];
-  if (typeof apiKeyHeader === 'string' && apiKeyHeader.trim()) return apiKeyHeader.trim();
+  const headerValue = req.headers[CREDENTIAL_HEADER];
+  if (typeof headerValue === 'string' && headerValue.trim()) return headerValue.trim();
 
   const header = req.headers.authorization;
   if (header?.startsWith(BEARER)) {
