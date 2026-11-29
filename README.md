@@ -14,16 +14,17 @@ ad-free and on your own server.
 
 ## What you get
 
-- **Capture from any link** — paste a URL, prefix it with your domain in the
-  address bar, or share it from your phone. [→](https://mark7888.github.io/recipes-vault/guides/capture/)
-- **Cook from it** — scale to any multiple and send what you're missing to the
-  shopping list. [→](https://mark7888.github.io/recipes-vault/guides/cooking/)
-- **Share it** — collections with Owner / Editor / Viewer roles, a recipe book
-  that follows your library, and public links that unfurl in messengers.
-  [→](https://mark7888.github.io/recipes-vault/guides/collections/)
-- **Optional AI assistant** — chat your way to a recipe, parse stubborn pages,
-  rework a saved recipe. Off until the admin enables it per user.
-  [→](https://mark7888.github.io/recipes-vault/guides/ai-assistant/)
+- **[Capture from any link](https://mark7888.github.io/recipes-vault/guides/capture/)** —
+  paste a URL, prefix it with your domain in the address bar, or share it from
+  your phone.
+- **[Cook from it](https://mark7888.github.io/recipes-vault/guides/cooking/)** —
+  scale to any multiple and send what you're missing to the shopping list.
+- **[Share it](https://mark7888.github.io/recipes-vault/guides/collections/)** —
+  collections with Owner / Editor / Viewer roles, a recipe book that follows
+  your library, and public links that unfurl in messengers.
+- **[Optional AI assistant](https://mark7888.github.io/recipes-vault/guides/ai-assistant/)** —
+  chat your way to a recipe, parse stubborn pages, rework a saved recipe. Off
+  until the admin enables it per user.
 
 Node.js + Express, React, PostgreSQL; installable as a PWA.
 
