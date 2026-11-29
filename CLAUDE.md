@@ -94,7 +94,7 @@ The **API** workflow runs `npm run openapi:check` and fails on a stale copy.
 a change gives users or operators something new to learn or do** — not for
 every change. Bug fixes, polish and small UI touches (a spinner, a clearer
 message, a layout tweak) need no docs edit unless they make an existing page
-wrong. Use judgement; when in doubt, leave the docs alone. Changes that do
+wrong. Don't add lines for things that need no documenting. Changes that do
 warrant an update include:
 
 - new or renamed pages, buttons, tabs or menu items that a guide refers to;
@@ -108,8 +108,8 @@ warrant an update include:
 Pages are in `docs/site/src/content/docs/`; the sidebar is in
 `docs/site/astro.config.mjs`. Environment variables are documented in
 `self-hosting/configuration.md` and `.env.example`, and passed through in
-`docker-compose.yml` — keep all three in sync. When the UI changes enough that a
-screenshot is misleading, retake the affected screenshots in `docs/site/src/assets/screenshots/`
+`docker-compose.yml` — keep all three in sync. When a page shown in a
+screenshot changes, retake the affected screenshots in `docs/site/src/assets/screenshots/`
 (WebP). Keep `README.md` short: it links to the site rather than repeating it.
 
 Check the site still builds (this also validates every internal link):
