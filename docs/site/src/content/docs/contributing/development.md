@@ -14,6 +14,7 @@ description: Run RecipeVault locally, the repository layout, and adding a site p
 | `docs/site/` | This documentation site (Starlight). |
 | `misc/` | The source icon and `icon.py`, which generates the favicon and PWA icons. |
 | `docker-compose.yml`, `backend/Dockerfile` | The production setup. |
+| `.github/workflows/`, `scripts/` | CI, the image build and releases (see below). |
 
 ## Run it locally
 
@@ -35,8 +36,10 @@ npm ci
 npm run dev
 ```
 
-Before a pull request, run `npm run lint` in `backend/` and `frontend/`, and `npm run build` in
-`frontend/` (it type-checks too).
+Before a pull request, run `npm run lint`, `npm run build` and `npm test` in `backend/` and
+`frontend/` (the frontend build type-checks too). That is what CI runs. There are no tests yet:
+`npm test` is a placeholder that prints "No tests yet", and CI runs it without `--if-present`, so a
+missing or misspelled `test` script fails the run instead of silently skipping the tests.
 
 ### The API description
 
@@ -54,6 +57,34 @@ npm run openapi:check    # what CI runs
 
 To build the production image locally with the development frontend bundle (unminified, easier to
 debug): `ENVIRONMENT=development docker compose up --build`.
+
+## CI and releases
+
+The workflows in `.github/workflows/`:
+
+| Workflow | Runs on | What it does |
+|---|---|---|
+| **CI** (`ci.yml`) | Changes to `backend/` or `frontend/` | Lint, build and `npm test` for both, then builds the Docker image (`docker.yml`) for `linux/amd64` and `linux/arm64`, each on a native runner, and joins them into one multi-platform image. |
+| **Release** (`release.yml`) | A `vX.Y.Z` tag | Runs CI, publishes the image's version tags and `latest`, then creates the GitHub Release. |
+| **Docker cleanup** (`docker-cleanup.yml`) | Daily | Deletes images tagged only `sha-*` after 7 days (`scripts/ghcr-cleanup.sh`). Run it by hand with *dry run* to see what it would delete. |
+| **Scripts** (`scripts.yml`) | Changes to `scripts/` | ShellCheck and the scripts' own tests. |
+| **API** (`api.yml`), **Docs** (`docs.yml`) | Their own folders | The [API description](#the-api-description) check, and this site. |
+
+The image is pushed to `ghcr.io/mark7888/recipes-vault` only after the checks pass, and only from
+the default branch (`beta` and `sha-<commit>`) or a release tag. Pull requests and other branches
+build it as a check and push nothing. → [Image tags](/recipes-vault/self-hosting/docker/#image-tags)
+
+To release, tag a commit on `master` and push the tag:
+
+```sh
+git tag v1.2.3
+git push origin v1.2.3
+```
+
+The release is titled *RecipeVault 1.2.3*; its notes are GitHub's generated list of the pull
+requests merged since the previous release. A tag with a suffix (`v1.3.0-rc.1`) makes a
+pre-release, which moves neither `latest` nor the `1.3` / `1` image tags. A tag that isn't on
+`master` fails the release.
 
 ## Adding a site parser
 
