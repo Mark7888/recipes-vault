@@ -1,9 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// Real randomness unless a test fixes it, so a minted token can be compared
+// against a digest worked out in advance instead of being hashed here.
+vi.mock('node:crypto', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:crypto')>();
+  return { ...actual, randomBytes: vi.fn(actual.randomBytes) };
+});
 vi.mock('../lib/prisma.js', () => ({
   prisma: { apiKey: { findUnique: vi.fn(), count: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findFirst: vi.fn() } },
 }));
 
+const { randomBytes } = await import('node:crypto');
 const { prisma } = await import('../lib/prisma.js');
 const keys = await import('./api-keys.service.js');
 
@@ -62,15 +69,14 @@ describe('createApiKey', () => {
       id: 'new', createdAt: new Date(), lastUsedAt: null, revokedAt: null, ...data,
     })) as never);
 
+    vi.mocked(randomBytes).mockImplementationOnce(((size: number) => Buffer.alloc(size, 7)) as never);
+
     const { token, key } = await keys.createApiKey('user-1', { name: 'Laptop', expiresAt: null });
 
-    expect(token).toMatch(/^rv_[A-Za-z0-9_-]{40,}$/);
+    expect(token).toBe('rv_BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc');
     const data = db.create.mock.calls[0][0].data as Record<string, unknown>;
-    expect(data.keyHash).toMatch(/^[0-9a-f]{64}$/);
-    // The stored digest is the one the same token is later looked up by.
-    db.findUnique.mockResolvedValue(null);
-    await keys.authenticateApiKey(token);
-    expect(db.findUnique.mock.calls[0][0].where).toEqual({ keyHash: data.keyHash });
+    // SHA-256 of that token, worked out once.
+    expect(data.keyHash).toBe('f8c4ab6e9fb58b0943e3fc65353064db5232bd7372faf0b41bd09b351cec8480');
     expect(JSON.stringify(data)).not.toContain(token);
     expect(token.startsWith(data.prefix as string)).toBe(true);
     expect(key).toMatchObject({ name: 'Laptop', active: true, expired: false });
