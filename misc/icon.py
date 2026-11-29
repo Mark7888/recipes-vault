@@ -12,6 +12,8 @@ Outputs into frontend/public/ (created if missing):
   - pwa-512x512.png          Android/PWA splash icon
   - maskable-icon-512x512.png  512x512 with a safe-zone margin for adaptive masks
 
+and the documentation site's home page hero into docs/site/src/assets/logo-hero.png.
+
 Requires Pillow: pip install Pillow
 """
 
@@ -32,6 +34,11 @@ MASKABLE_SIZE = 512
 # so the artwork is scaled down to this fraction of the canvas.
 MASKABLE_SAFE_ZONE = 0.78
 FAVICON_SIZES = [(16, 16), (32, 32), (48, 48)]
+DOCS_HERO = Path("docs/site/src/assets/logo-hero.png")
+# The docs home page shows the logo as its hero image, up to 25rem (400 CSS px)
+# wide, so it needs about twice that to stay sharp on high-density screens.
+# (The header keeps the small src/assets/logo.png: Starlight serves it as is.)
+DOCS_HERO_SIZE = 800
 
 
 def load_square_source() -> Image.Image:
@@ -88,6 +95,9 @@ def main() -> None:
     path = OUT_DIR / "favicon.ico"
     resized(src, 48).save(path, sizes=FAVICON_SIZES)
     print(f"wrote {path}")
+
+    resized(src, DOCS_HERO_SIZE).save(DOCS_HERO, optimize=True)
+    print(f"wrote {DOCS_HERO}")
 
 
 if __name__ == "__main__":
