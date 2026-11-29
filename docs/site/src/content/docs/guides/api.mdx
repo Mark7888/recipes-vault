@@ -1,0 +1,138 @@
+---
+title: The REST API
+description: Use your recipes from scripts and other apps with a personal API key.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+
+Everything the web app does with your recipes, collections and shopping list, a script can do over
+HTTP: add tonight's ingredients to the shopping list from a home-automation routine, capture a
+recipe from a share shortcut on your phone, back your library up to JSON every night.
+
+The API lives at `https://recipes.example.com/api/` and answers JSON. Every endpoint, with its
+fields and an example request, is in the **[API reference](/recipes-vault/api/)** (the **API
+docs** button at the top of every page). Your own server also serves the reference at
+`https://recipes.example.com/api-docs`, rendered from exactly the version it runs.
+
+## Create an API key
+
+Every request carries an API key. Keys are made in the web app, never through the API itself, so a
+leaked key cannot make itself a successor.
+
+<Steps>
+
+1. Click your **username** in the navigation (on a phone: **User**), then **API Keys**.
+2. Give the key a **Name** that says what it is for, such as *Home Assistant*, and choose its
+   **Expiration**: 30 days, 90 days (the default), 1 year, or no expiration.
+3. Press **Create API key**. The key opens in a dialog: **Copy** it now. It is shown this once; the
+   server keeps only a hash of it, so nobody can show it to you again.
+
+</Steps>
+
+A key looks like `rv_` followed by 43 random characters. The list under **Your keys** shows the
+start of each one, when it was created, when it expires and when it was last used (updated at most
+once a minute), so you can tell keys apart without ever seeing them whole again. You can have 25
+live keys at a time.
+
+## What a key can do
+
+A key acts as you. It reaches exactly what you can reach — your recipes, the collections you are a
+member of with the role you have there, and the [AI assistant](/recipes-vault/guides/ai-assistant/)
+only if it is enabled for you — and nothing more.
+
+Two things are out of a key's reach on purpose: changing your username or password, and creating
+or revoking keys. Those need you, signed in to the web app. Signing in and the admin page are not
+part of the API either.
+
+## Use it
+
+Send the key in the `Authorization` header, or in `X-API-Key` if your tool prefers that:
+
+```sh
+export RV_API_KEY=rv_…
+curl -H "Authorization: Bearer $RV_API_KEY" https://recipes.example.com/api/users/me
+```
+
+Capture a recipe from a link:
+
+```sh
+curl -H "Authorization: Bearer $RV_API_KEY" -H "Content-Type: application/json" \
+  -d '{"url": "https://example.com/recipes/lasagne"}' \
+  https://recipes.example.com/api/capture
+```
+
+Search your library, then put two things on the shopping list:
+
+```sh
+curl -H "Authorization: Bearer $RV_API_KEY" \
+  "https://recipes.example.com/api/recipes?search=lasagne&limit=10"
+curl -H "Authorization: Bearer $RV_API_KEY" -H "Content-Type: application/json" \
+  -d '{"items": [{"name": "Milk"}, {"name": "Eggs", "amount": "6"}]}' \
+  https://recipes.example.com/api/shopping-list/items/bulk
+```
+
+- **IDs** are UUIDs, and timestamps are RFC 3339 strings.
+- **Lists of recipes** take `limit` (up to 100) and `offset` for paging, plus the same filters as
+  the library: `search`, `tags[]`, `site`, `origin` and `sort`.
+- **Images** are given as paths; prefix them with `https://recipes.example.com/images/` to load
+  them.
+
+<Aside type="caution" title="No confirmation">
+	Deleting through the API happens at once. There is no confirmation dialog and no undo.
+</Aside>
+
+## Rate limits
+
+Your browser session and all of your keys share one budget, so a key buys no extra throughput:
+
+| Limit | Counted per | Default |
+|---|---|---|
+| Everything under `/api` | IP address | 300 requests a minute |
+| Requests made as you | account | 240 requests a minute |
+| AI requests that spend credits | account | 20 requests a minute |
+
+The server's admin can change the account limits with `API_RATE_LIMIT_PER_MINUTE` and
+`AI_RATE_LIMIT_PER_MINUTE` ([Configuration](/recipes-vault/self-hosting/configuration/)).
+
+Every answer carries the IETF `RateLimit` and `RateLimit-Policy` headers, with an entry for each
+limit that applies: `r` is what is left and `t` the seconds until the minute resets. Over a limit,
+a request gets `429 Too Many Requests` with `Retry-After`: wait that many seconds.
+
+## Errors
+
+An error is JSON with a message you can show to a person:
+
+```json
+{ "error": "Recipe not found" }
+```
+
+| Status | Meaning |
+|---|---|
+| 400 | A field is not valid, or a page could not be captured; `error` says which. |
+| 401 | No key, or a wrong, expired or revoked one. |
+| 403 | You are signed in, but not allowed to do this — e.g. a Viewer editing a collection, or the AI assistant is not enabled for you. |
+| 404 | No such recipe, collection or item, or none you can see. |
+| 429 | Over a rate limit; see `Retry-After`. |
+
+The AI endpoints add a stable `code` to branch on (such as `AI_RATE_LIMITED`) and a `retryable`
+flag that says whether trying again later can help.
+
+## Expiry and revocation
+
+- A key stops working the moment it expires or is revoked: **Revoke** next to it under **Your
+  keys**. Anything still using it starts getting `401`. Expired and revoked keys stay listed, so
+  you can see what once had access.
+- To rotate a key, create the new one, switch the script over, then revoke the old one.
+- Deleting your account, or an admin deleting it, ends all of its keys.
+
+## For tools
+
+Your server serves the machine-readable description at `https://recipes.example.com/api/openapi.json`
+(OpenAPI 3.1), without a key, for tools that read it — Postman, Bruno, or a client generator. It
+describes the endpoints only and holds nothing about your recipes.
+
+<Aside>
+	Behind a reverse proxy the API needs nothing extra — keep passing the `Authorization` header
+	through, as proxies do by default. See
+	[Behind a reverse proxy](/recipes-vault/self-hosting/reverse-proxy/).
+</Aside>

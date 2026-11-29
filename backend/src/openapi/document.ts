@@ -59,8 +59,16 @@ buys no extra throughput:
 
 The web app's sign-in and registration are limited separately, per IP.
 
-Every response carries \`RateLimit-Limit\`, \`RateLimit-Remaining\` and
-\`RateLimit-Reset\` (seconds). A rejected request answers **429** with
+Every response carries the IETF \`RateLimit\` and \`RateLimit-Policy\` headers,
+one entry per limit that applies, named after it:
+
+\`\`\`
+RateLimit: "300-in-1min"; r=297; t=42, "${env.API_RATE_LIMIT_PER_MINUTE}-in-1min"; r=${env.API_RATE_LIMIT_PER_MINUTE - 3}; t=42
+RateLimit-Policy: "300-in-1min"; q=300; w=60; pk=:…:, "${env.API_RATE_LIMIT_PER_MINUTE}-in-1min"; q=${env.API_RATE_LIMIT_PER_MINUTE}; w=60; pk=:…:
+\`\`\`
+
+\`r\` is what is left, \`t\` the seconds until the window resets, \`q\` the limit
+and \`w\` the window in seconds. A rejected request answers **429** with
 \`Retry-After\`.
 
 ## Conventions
@@ -108,9 +116,14 @@ const responses: Json = {
     description: 'Rate limited. Wait the number of seconds in `Retry-After`.',
     headers: {
       'Retry-After': { description: 'Seconds to wait.', schema: { type: 'integer' } },
-      'RateLimit-Limit': { description: 'Requests allowed per window.', schema: { type: 'integer' } },
-      'RateLimit-Remaining': { description: 'Requests left in this window.', schema: { type: 'integer' } },
-      'RateLimit-Reset': { description: 'Seconds until the window frees up.', schema: { type: 'integer' } },
+      RateLimit: {
+        description: 'Per limit that applies: `r` requests left and `t` seconds until the window resets.',
+        schema: { type: 'string' },
+      },
+      'RateLimit-Policy': {
+        description: 'Per limit that applies: `q` requests allowed per window of `w` seconds.',
+        schema: { type: 'string' },
+      },
     },
     content: json('RateLimitError'),
   },
