@@ -4399,11 +4399,11 @@
               }
             }
           },
-          "502": {
+          "500": {
             "$ref": "#/components/responses/AiFailure"
           },
           "503": {
-            "description": "No AI provider is configured on this server.",
+            "description": "No AI provider is configured on this server, or the model is unavailable or timed out.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4480,11 +4480,11 @@
               }
             }
           },
-          "502": {
+          "500": {
             "$ref": "#/components/responses/AiFailure"
           },
           "503": {
-            "description": "No AI provider is configured on this server.",
+            "description": "No AI provider is configured on this server, or the model is unavailable or timed out.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4571,11 +4571,11 @@
               }
             }
           },
-          "502": {
+          "500": {
             "$ref": "#/components/responses/AiFailure"
           },
           "503": {
-            "description": "No AI provider is configured on this server.",
+            "description": "No AI provider is configured on this server, or the model is unavailable or timed out.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4642,11 +4642,11 @@
               }
             }
           },
-          "502": {
+          "500": {
             "$ref": "#/components/responses/AiFailure"
           },
           "503": {
-            "description": "No AI provider is configured on this server.",
+            "description": "No AI provider is configured on this server, or the model is unavailable or timed out.",
             "content": {
               "application/json": {
                 "schema": {

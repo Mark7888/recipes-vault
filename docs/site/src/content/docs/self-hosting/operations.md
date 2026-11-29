@@ -57,7 +57,15 @@ Restore into an empty database.
 docker compose logs -f app
 ```
 
-The app logs one structured JSON line per request.
+The app logs one structured JSON line per request, and its own warnings and errors go to the same
+stream; there is no separate log file. To pick the AI assistant's failures out of the request
+lines:
+
+```sh
+docker compose logs app | grep '"msg":"AI '
+```
+
+`AI request failed` carries the error `code` the browser got and the provider's `detail` behind it.
 
 ## Labelling old recipes
 

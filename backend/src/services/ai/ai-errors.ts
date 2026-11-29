@@ -19,6 +19,13 @@ export type AiErrorCode =
   | 'AI_PAGE_UNREACHABLE'
   | 'AI_PAGE_EMPTY';
 
+/**
+ * A note on statuses: nothing here answers with 502 or 504. A reverse proxy in
+ * front of the app (Cloudflare above all) treats those as "the origin is
+ * broken" and swaps the body for its own error page, so the browser would lose
+ * the `code` and the message, and the operator would be left chasing a proxy
+ * problem that isn't one. Provider failures use 500 or 503 instead.
+ */
 interface AiErrorOptions {
   /** HTTP status to answer the browser with. */
   status: number;
@@ -94,7 +101,7 @@ export const aiErrors = {
 
   timeout: (detail?: string) =>
     new AiError('AI_TIMEOUT', 'The AI assistant took too long to answer. Please try again.', {
-      status: 504,
+      status: 503,
       retryable: true,
       detail,
     }),
@@ -115,13 +122,13 @@ export const aiErrors = {
 
   truncated: () =>
     new AiError('AI_TRUNCATED', 'The AI reply was cut off before it finished. Try again or ask for something shorter.', {
-      status: 502,
+      status: 500,
       retryable: true,
     }),
 
   badResponse: (detail?: string) =>
     new AiError('AI_BAD_RESPONSE', 'The AI returned something unexpected. Please try again.', {
-      status: 502,
+      status: 500,
       retryable: true,
       detail,
     }),
@@ -137,7 +144,7 @@ export const aiErrors = {
     new AiError(
       'AI_PAGE_UNREACHABLE',
       "Couldn't open that page, so there was nothing to hand the AI. Check the link and try again.",
-      { status: 502, retryable: true, detail }
+      { status: 422, retryable: true, detail }
     ),
 
   pageEmpty: () =>

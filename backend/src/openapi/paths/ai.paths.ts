@@ -14,8 +14,8 @@ const aiErrorResponses = {
   400: errors.aiFailure,
   403: res('The assistant is not enabled for your account.', 'AiError'),
   429: res('The AI rate limit, which is separate from the general one.', 'AiError'),
-  502: errors.aiFailure,
-  503: res('No AI provider is configured on this server.', 'AiError'),
+  500: errors.aiFailure,
+  503: res('No AI provider is configured on this server, or the model is unavailable or timed out.', 'AiError'),
 } as const;
 
 export const aiPaths: Json = {

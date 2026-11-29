@@ -27,6 +27,11 @@ const MIN_PAGE_CHARS = 200;
 
 function sendAiError(res: Response, err: unknown): void {
   if (err instanceof AiError) {
+    // The browser gets the code and a friendly message; the detail behind it
+    // only ever reaches the log, so this is where the operator finds it.
+    const fields = { code: err.code, status: err.status, detail: err.detail };
+    if (err.status >= 500) logger.error(fields, 'AI request failed');
+    else logger.warn(fields, 'AI request refused');
     res.status(err.status).json(err.toResponseBody());
     return;
   }

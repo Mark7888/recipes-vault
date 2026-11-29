@@ -41,17 +41,32 @@ export interface CompletionResult {
   content: string;
   /** True when the model hit the output budget mid-answer. */
   truncated: boolean;
-  usage?: { promptTokens?: number; completionTokens?: number; totalTokens?: number };
+  usage?: CompletionUsage;
+}
+
+export interface CompletionUsage {
+  promptTokens?: number;
+  completionTokens?: number;
+  /** The part of completionTokens a reasoning model spent thinking. */
+  reasoningTokens?: number;
+  totalTokens?: number;
 }
 
 interface ProviderResponse {
+  /** The model that actually answered, which a fallback route can change. */
+  model?: string;
   choices?: {
     message?: { content?: string | ContentPart[] | null };
     finish_reason?: string | null;
     native_finish_reason?: string | null;
     error?: { code?: number | string; message?: string };
   }[];
-  usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    total_tokens?: number;
+    completion_tokens_details?: { reasoning_tokens?: number };
+  };
   error?: { code?: number | string; message?: string; metadata?: Record<string, unknown> };
 }
 
@@ -156,6 +171,9 @@ export async function requestCompletion(request: CompletionRequest): Promise<Com
     max_tokens: request.maxTokens ?? env.AI_MAX_OUTPUT_TOKENS,
     temperature: request.temperature ?? 0.7,
     ...(request.responseFormat && { response_format: request.responseFormat }),
+    // Only sent when the operator asked for it, so a model without reasoning
+    // support gets exactly the request it got before.
+    ...(env.AI_REASONING_EFFORT && { reasoning: { effort: env.AI_REASONING_EFFORT } }),
   };
 
   let response;
@@ -173,50 +191,76 @@ export async function requestCompletion(request: CompletionRequest): Promise<Com
     const axiosError = err as AxiosError<{ error?: { message?: string; code?: number | string } }>;
 
     if (axiosError.code === 'ECONNABORTED' || axiosError.code === 'ETIMEDOUT') {
-      logger.warn({ model: env.OPENROUTER_MODEL }, 'AI request timed out');
+      logger.warn('AI request timed out; raise AI_TIMEOUT_MS if this keeps happening');
       throw aiErrors.timeout(axiosError.message);
     }
     if (!axiosError.response) {
       // DNS failure, refused connection, TLS problem — the provider is simply
-      // not reachable from here.
-      logger.error({ err: axiosError, model: env.OPENROUTER_MODEL }, 'AI provider unreachable');
+      // not reachable from here. Only the code and message are logged: the error
+      // object also carries the request config, API key header included.
+      logger.error({ code: axiosError.code, message: axiosError.message }, 'AI provider unreachable');
       throw aiErrors.unavailable(axiosError.message);
     }
 
     const { status, data, headers } = axiosError.response;
     const message = data?.error?.message ?? axiosError.message;
-    logger.error({ status, message, model: env.OPENROUTER_MODEL }, 'AI provider returned an error');
+    logger.error({ status, message }, 'AI provider returned an error');
     throw mapProviderError(status, message, headers?.['retry-after'] as string | undefined);
   }
 
   const data = response.data;
+  // Log lines name the model the provider reports, not OPENROUTER_MODEL: no
+  // value from the environment goes into the log, since among them are
+  // secrets. (It also shows which model really answered.)
+  const model = data.model;
 
   // A 200 can still carry a provider-side failure.
   if (data.error) {
     const status = typeof data.error.code === 'number' ? data.error.code : undefined;
-    logger.error({ status, message: data.error.message, model: env.OPENROUTER_MODEL }, 'AI provider error in 200 body');
+    logger.error({ status, message: data.error.message, model }, 'AI provider error in 200 body');
     throw mapProviderError(status, data.error.message);
   }
 
   const choice = data.choices?.[0];
   if (!choice) {
-    logger.error({ model: env.OPENROUTER_MODEL }, 'AI response contained no choices');
+    logger.error({ model }, 'AI response contained no choices');
     throw aiErrors.badResponse('no choices in response');
   }
   if (choice.error) {
     const status = typeof choice.error.code === 'number' ? choice.error.code : undefined;
+    logger.error({ status, message: choice.error.message, model }, 'AI provider error in choice');
     throw mapProviderError(status, choice.error.message);
   }
 
+  const usage: CompletionUsage = {
+    promptTokens: data.usage?.prompt_tokens,
+    completionTokens: data.usage?.completion_tokens,
+    reasoningTokens: data.usage?.completion_tokens_details?.reasoning_tokens,
+    totalTokens: data.usage?.total_tokens,
+  };
+
   const finishReason = choice.finish_reason ?? choice.native_finish_reason ?? null;
-  if (finishReason === 'content_filter') throw aiErrors.contentFiltered('finish_reason=content_filter');
+  if (finishReason === 'content_filter') {
+    logger.warn({ model }, 'AI provider filtered the reply');
+    throw aiErrors.contentFiltered('finish_reason=content_filter');
+  }
 
   const content = readContent(choice.message?.content);
+  if (finishReason === 'length') {
+    // The provider calls this a success, so it shows as a 200 on their side.
+    // With a reasoning model the thinking counts against the same budget, and
+    // can use all of it before a single token of answer comes out — which is
+    // why the token counts are worth having here.
+    logger.warn(
+      { model, usage, answerChars: content.length },
+      'AI reply hit the output token limit; raise AI_MAX_OUTPUT_TOKENS or lower AI_REASONING_EFFORT'
+    );
+  }
   if (!content) {
     // An empty body with finish_reason=length means the output budget was spent
     // before a single token of answer made it out.
     if (finishReason === 'length') throw aiErrors.truncated();
-    logger.error({ finishReason, model: env.OPENROUTER_MODEL }, 'AI returned an empty message');
+    logger.error({ finishReason, usage, model }, 'AI returned an empty message');
     throw aiErrors.badResponse('empty message content');
   }
 
@@ -225,10 +269,6 @@ export async function requestCompletion(request: CompletionRequest): Promise<Com
   return {
     content,
     truncated: finishReason === 'length',
-    usage: {
-      promptTokens: data.usage?.prompt_tokens,
-      completionTokens: data.usage?.completion_tokens,
-      totalTokens: data.usage?.total_tokens,
-    },
+    usage,
   };
 }
