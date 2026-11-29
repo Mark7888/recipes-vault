@@ -38,6 +38,20 @@ npm run dev
 Before a pull request, run `npm run lint` in `backend/` and `frontend/`, and `npm run build` in
 `frontend/` (it type-checks too).
 
+### The API description
+
+The server builds its OpenAPI document from the zod schemas that validate each request
+(`backend/src/openapi/`, with the schemas in `backend/src/schemas/`) and serves it at
+`/api/openapi.json`. This site renders the [API reference](/recipes-vault/api/) from a committed
+copy, `docs/site/openapi.json`. After changing an endpoint or a schema, regenerate it and commit the
+result; the **API** workflow fails on a stale copy:
+
+```sh
+cd backend
+npm run openapi          # rewrite docs/site/openapi.json
+npm run openapi:check    # what CI runs
+```
+
 To build the production image locally with the development frontend bundle (unminified, easier to
 debug): `ENVIRONMENT=development docker compose up --build`.
 

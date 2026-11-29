@@ -14,8 +14,9 @@ Default branch: `master`.
 | `backend/` | Node.js 24 + Express 5 + TypeScript API, Prisma ORM (`prisma/schema.prisma`). In production it also serves the built frontend from `public/`. |
 | `backend/src/parsers/` | Per-site recipe parsers and `registry.ts`. The capture chain is site parser → JSON-LD → title-and-images fallback (`services/parser-dispatch.service.ts`). |
 | `backend/src/services/ai/` | OpenRouter client and the recipe assistant. |
+| `backend/src/openapi/` | The OpenAPI document, built at runtime from the zod schemas in `src/schemas/` and served at `/api/openapi.json`. |
 | `frontend/` | React 19 + Chakra UI v3 + TanStack Query v5 (Vite, `vite-plugin-pwa`). |
-| `docs/site/` | User and operator documentation (Starlight), published to https://mark7888.github.io/recipes-vault/. |
+| `docs/site/` | User and operator documentation (Starlight), published to https://mark7888.github.io/recipes-vault/. Its API reference is rendered from `docs/site/openapi.json`. |
 | `misc/` | The source icon and `icon.py`, which generates the favicon and PWA icons. |
 | `docker-compose.yml`, `backend/Dockerfile`, `.env.example` | The production setup. |
 | `INFO.md` | Operator one-off commands (schema push with data loss, origin backfill). |
@@ -37,6 +38,11 @@ Production: `docker compose up --build -d`; the container runs
 `prisma db push` on start, so schema changes apply automatically.
 
 There is no test suite; lint and both builds must pass before pushing.
+
+After changing an endpoint or a request/response schema, run
+`cd backend && npm run openapi` and commit the regenerated
+`docs/site/openapi.json`, which the docs site renders its API reference from.
+The **API** workflow runs `npm run openapi:check` and fails on a stale copy.
 
 ## Conventions
 
@@ -70,6 +76,8 @@ documentation site in `docs/site/` in the same commit or PR.** That includes:
 
 - new or renamed pages, buttons, tabs, menu items or other UI text;
 - capture behaviour and newly supported sites (`supported-sites.md`);
+- REST API endpoints or their fields (regenerate `docs/site/openapi.json`; the
+  guide is `guides/api.mdx`);
 - environment variables, defaults, ports, Docker / Compose setup, reverse
   proxy requirements or operator commands;
 - anything a user or operator would notice.

@@ -1,0 +1,50 @@
+# Checks that docs/site/openapi.json, the copy of the API description the docs
+# site renders its reference from, matches what the backend code generates.
+# The server builds the document from the zod schemas that validate each
+# request, so any backend change can change it.
+name: API
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "backend/**"
+      - "docs/site/openapi.json"
+      - ".github/workflows/api.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "docs/site/openapi.json"
+      - ".github/workflows/api.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: api-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  openapi:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Generate the Prisma client
+        run: npx prisma generate
+
+      - name: Check docs/site/openapi.json is up to date
+        run: npm run openapi:check
