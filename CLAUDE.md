@@ -44,6 +44,30 @@ that CI runs as is (no `--if-present`, so a broken `test` script fails CI).
 Replace it with the real runner when adding tests. Lint, both builds and
 `npm test` must pass before pushing.
 
+## Tests
+
+Unit tests use Vitest in both packages and sit next to the module they cover
+(`foo.ts` → `foo.test.ts`). They run with no database, network or OpenRouter
+key: mock `lib/prisma.ts`, `axios` and `dns` where a module reaches them.
+
+- **New or substantially changed modules get unit tests** for the logic that
+  can actually go wrong: parsing, mapping, validation, security checks,
+  authorization decisions, edge cases. Skip what has nothing to break —
+  re-exports, constants, thin route wiring, plain Prisma pass-throughs,
+  presentational components.
+- **A bug fix gets a regression test** that fails before the fix and passes
+  after it, when the bug lives in logic a unit test can reach. Name the
+  behaviour, not the ticket (`it('refuses to add a recipe the caller cannot see')`).
+  A purely visual or layout fix needs none.
+- **New site parsers** get a test against a trimmed, saved HTML fixture of a
+  real page (`src/parsers/sites/__fixtures__/`), checking title, ingredient
+  splitting, sections and steps.
+- Never weaken a test from the security rules below (SSRF guard, CSRF,
+  auth, AI gating) to make a change pass.
+- Prefer a few tests that pin down real behaviour over many that restate the
+  implementation; don't test private details through casts, export a small
+  pure helper instead when it needs covering.
+
 After changing an endpoint or a request/response schema, run
 `cd backend && npm run openapi` and commit the regenerated
 `docs/site/openapi.json`, which the docs site renders its API reference from.
