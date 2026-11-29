@@ -79,7 +79,7 @@ function cleanEntries<T extends EditableIngredient | EditableInstruction>(entrie
 export default function RecipeEdit() {
   const { id } = useParams<{ id: string }>();
   const { data: recipe, isLoading } = useRecipe(id!);
-  const { data: images } = useRecipeImages(id!, { pollUntilLoaded: true });
+  const { data: images } = useRecipeImages(id!, { poll: !!recipe?.imagesDownloading });
   const updateRecipe = useUpdateRecipe();
   const setRecipeTags = useSetRecipeTags();
   const deleteRecipe = useDeleteRecipe();
@@ -344,7 +344,7 @@ export default function RecipeEdit() {
 
         <Box w="full" borderTopWidth="1px" pt={4}>
           <Heading size="sm" mb={3}>Images</Heading>
-          <ImagePicker recipeId={recipe.id} images={images || []} coverImageId={recipe.coverImageId} />
+          <ImagePicker recipeId={recipe.id} images={images || []} coverImageId={recipe.coverImageId} downloading={!!recipe.imagesDownloading} />
         </Box>
 
         <Box w="full" borderTopWidth="1px" pt={4}>

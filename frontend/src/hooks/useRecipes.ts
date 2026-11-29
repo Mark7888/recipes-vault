@@ -32,10 +32,22 @@ export function useRecipeSites() {
 }
 
 export function useRecipe(id: string) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: recipeKeys.detail(id),
-    queryFn: () => recipesApi.get(id),
+    queryFn: async () => {
+      const wasDownloading = qc.getQueryData<{ imagesDownloading?: boolean }>(recipeKeys.detail(id))?.imagesDownloading;
+      const recipe = await recipesApi.get(id);
+      // The last images land between two polls: once the server says it is
+      // done, fetch the image list one final time so none are left out.
+      if (wasDownloading && !recipe.imagesDownloading) {
+        qc.invalidateQueries({ queryKey: recipeKeys.images(id) });
+      }
+      return recipe;
+    },
     enabled: !!id,
+    // A fresh capture keeps pulling images in after it opens; watch until it is done.
+    refetchInterval: (query) => (query.state.data?.imagesDownloading ? 2000 : false),
   });
 }
 
@@ -48,12 +60,12 @@ export function useSharedRecipe(token: string) {
   });
 }
 
-export function useRecipeImages(id: string, opts: { pollUntilLoaded?: boolean } = {}) {
+export function useRecipeImages(id: string, opts: { poll?: boolean } = {}) {
   return useQuery({
     queryKey: recipeKeys.images(id),
     queryFn: () => recipesApi.listImages(id),
     enabled: !!id,
-    refetchInterval: opts.pollUntilLoaded ? 3000 : false,
+    refetchInterval: opts.poll ? 2000 : false,
   });
 }
 

@@ -72,12 +72,35 @@ export async function downloadAndSaveImage(imageUrl: string, recipeId: string): 
 const MAX_DOWNLOADED_IMAGES = 15;
 
 /**
+ * Recipes whose captured images are still being pulled in. Kept in memory: the
+ * downloads themselves live in this process, so a restart ends both together.
+ * A count rather than a set, because an AI re-parse can start a second batch
+ * for the same recipe while the first is still running.
+ */
+const pendingDownloads = new Map<string, number>();
+
+/** Whether images are still on their way into this recipe. */
+export function isDownloadingImages(recipeId: string): boolean {
+  return pendingDownloads.has(recipeId);
+}
+
+function finishDownload(recipeId: string): void {
+  const left = (pendingDownloads.get(recipeId) ?? 1) - 1;
+  if (left > 0) pendingDownloads.set(recipeId, left);
+  else pendingDownloads.delete(recipeId);
+}
+
+/**
  * Pulls the images a parser found into the recipe, in the background: the
  * capture response must not wait on somebody else's CDN. The first image that
  * lands becomes the cover.
  */
 export function downloadImagesInBackground(recipeId: string, imageUrls: string[]): void {
   if (imageUrls.length === 0) return;
+
+  // Marked before the capture responds, so the editor it opens already knows
+  // to wait instead of showing an empty image list.
+  pendingDownloads.set(recipeId, (pendingDownloads.get(recipeId) ?? 0) + 1);
 
   setImmediate(() => {
     void (async () => {
@@ -95,6 +118,6 @@ export function downloadImagesInBackground(recipeId: string, imageUrls: string[]
       // Nobody is waiting on this any more, so a failure must not take the
       // process down with it — the user can still add images by hand.
       logger.error({ err, recipeId }, 'Background image download failed');
-    });
+    }).finally(() => finishDownload(recipeId));
   });
 }

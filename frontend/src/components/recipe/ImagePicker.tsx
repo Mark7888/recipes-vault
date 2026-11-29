@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import {
-  Button, Grid, Text, VStack, HStack
+  Button, Grid, Text, VStack, HStack, Spinner
 } from '@chakra-ui/react';
 import {
   DndContext, closestCenter, PointerSensor, KeyboardSensor, useSensor, useSensors,
@@ -22,9 +22,11 @@ interface Props {
   recipeId: string;
   images: RecipeImage[];
   coverImageId?: string;
+  /** Images found by the capture are still being downloaded by the server. */
+  downloading?: boolean;
 }
 
-export function ImagePicker({ recipeId, images, coverImageId }: Props) {
+export function ImagePicker({ recipeId, images, coverImageId, downloading = false }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const uploadMutation = useUploadRecipeImage();
   const deleteMutation = useDeleteRecipeImage();
@@ -108,6 +110,12 @@ export function ImagePicker({ recipeId, images, coverImageId }: Props) {
         </HStack>
         {clipboardError && <Text color="fg.error" fontSize="sm">{clipboardError}</Text>}
       </VStack>
+      {downloading && (
+        <HStack gap={2} color="fg.muted" fontSize="sm" role="status">
+          <Spinner size="sm" />
+          <Text>Fetching images from the page…</Text>
+        </HStack>
+      )}
       {images.length > 0 ? (
         <DndContext sensors={dndSensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={images.map((img) => img.id)} strategy={rectSortingStrategy}>
@@ -125,7 +133,7 @@ export function ImagePicker({ recipeId, images, coverImageId }: Props) {
             </Grid>
           </SortableContext>
         </DndContext>
-      ) : (
+      ) : !downloading && (
         <Text color="fg.muted" fontSize="sm">No images yet. Upload one above.</Text>
       )}
 
