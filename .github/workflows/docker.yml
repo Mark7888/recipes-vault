@@ -13,6 +13,11 @@
 #
 # Version tags are kept forever. An image whose only tags are :sha-* is deleted
 # a week after it was built (docker-cleanup.yml).
+#
+# Each platform builds on a native runner: under QEMU, the backend's npm ci
+# alone took over six minutes for arm64. The two images are pushed by digest
+# only, untagged, and the merge job tags the multi-platform index that lists
+# them. The cleanup keeps an untagged image as long as a kept index lists it.
 name: Docker
 
 on:
@@ -22,15 +27,16 @@ permissions:
   contents: read
 
 jobs:
-  image:
-    name: Image
+  plan:
+    name: Plan
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
+    outputs:
+      name: ${{ steps.image.outputs.name }}
+      push: ${{ steps.image.outputs.push }}
+      tags: ${{ steps.meta.outputs.tags }}
+      labels: ${{ steps.meta.outputs.labels }}
+      annotations: ${{ steps.meta.outputs.annotations }}
     steps:
-      - uses: actions/checkout@v5
-
       # Registry paths must be lower case; the owner's name need not be.
       # Only the default branch and release tags publish anything; a pull
       # request (which, from a fork, has no token that can write packages
@@ -83,49 +89,142 @@ jobs:
             org.opencontainers.image.licenses=MIT
         env:
           # The registry's package page reads the description from the
-          # multi-platform index, not from the per-platform images.
-          DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index
+          # multi-platform index, which only the merge job creates.
+          DOCKER_METADATA_ANNOTATIONS_LEVELS: index
 
-      # The backend stage installs native modules (argon2, the Prisma engines)
-      # for each platform, which needs emulation for arm64. The frontend stage
-      # builds once on the runner's own platform.
-      - uses: docker/setup-qemu-action@v3
+  build:
+    name: Build (${{ matrix.arch }})
+    needs: plan
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      # One platform failing makes the other's image useless: nothing is
+      # tagged without both.
+      fail-fast: true
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    env:
+      IMAGE: ${{ needs.plan.outputs.name }}
+      PUSH: ${{ needs.plan.outputs.push }}
+    steps:
+      - uses: actions/checkout@v5
 
       - uses: docker/setup-buildx-action@v3
 
       - name: Log in to the GitHub Container Registry
-        if: steps.image.outputs.push == 'true'
+        if: env.PUSH == 'true'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
 
-      # No provenance attestation: it shows up in the registry as an extra
-      # "unknown/unknown" platform on every image.
-      - name: Build and push
+      # Pushed by digest, with no tag: the image is only reachable through the
+      # index the merge job creates. No provenance attestation: it shows up in
+      # the registry as an extra "unknown/unknown" platform.
+      - name: Build and push by digest
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: .
           file: backend/Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: ${{ steps.image.outputs.push == 'true' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          annotations: ${{ steps.meta.outputs.annotations }}
+          platforms: linux/${{ matrix.arch }}
+          labels: ${{ needs.plan.outputs.labels }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=${{ env.PUSH }}
           provenance: false
-          cache-from: type=gha,scope=app-image
-          cache-to: type=gha,scope=app-image,mode=max
+          cache-from: type=gha,scope=app-image-${{ matrix.arch }}
+          cache-to: type=gha,scope=app-image-${{ matrix.arch }},mode=max
+
+      - name: Record the digest
+        if: env.PUSH == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+
+      # overwrite: a re-run of a failed attempt uploads under the same name.
+      - name: Hand the digest to the merge job
+        if: env.PUSH == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: image-digest-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  merge:
+    name: Tag the image
+    needs: [plan, build]
+    if: needs.plan.outputs.push == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ${{ needs.plan.outputs.name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: image-digest-*
+          path: ${{ runner.temp }}/digests
+          merge-multiple: true
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to the GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      # One index listing both platform images, pushed under every tag at once.
+      - name: Create and push the multi-platform image
+        working-directory: ${{ runner.temp }}/digests
+        run: |
+          set -euo pipefail
+          args=()
+          while IFS= read -r tag; do
+            [ -n "$tag" ] && args+=(--tag "$tag")
+          done <<<"$TAGS"
+          while IFS= read -r annotation; do
+            [ -n "$annotation" ] && args+=(--annotation "$annotation")
+          done <<<"$ANNOTATIONS"
+          sources=()
+          for digest in *; do
+            sources+=("$IMAGE@sha256:$digest")
+          done
+          if [ "${#sources[@]}" -ne 2 ]; then
+            echo "::error::expected 2 platform images, got ${#sources[@]}"
+            exit 1
+          fi
+          docker buildx imagetools create "${args[@]}" "${sources[@]}"
+        env:
+          TAGS: ${{ needs.plan.outputs.tags }}
+          ANNOTATIONS: ${{ needs.plan.outputs.annotations }}
+
+      - name: Check the image
+        run: docker buildx imagetools inspect "$(head -n1 <<<"$TAGS")"
+        env:
+          TAGS: ${{ needs.plan.outputs.tags }}
 
       - name: Summary
-        if: steps.image.outputs.push == 'true'
         run: |
           {
-            echo "### App image"
+            echo "### App image (linux/amd64, linux/arm64)"
             echo
             echo '```'
             echo "$TAGS"
             echo '```'
           } >>"$GITHUB_STEP_SUMMARY"
         env:
-          TAGS: ${{ steps.meta.outputs.tags }}
+          TAGS: ${{ needs.plan.outputs.tags }}

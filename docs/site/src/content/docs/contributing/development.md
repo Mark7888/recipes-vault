@@ -64,7 +64,7 @@ The workflows in `.github/workflows/`:
 
 | Workflow | Runs on | What it does |
 |---|---|---|
-| **CI** (`ci.yml`) | Changes to `backend/` or `frontend/` | Lint, build and `npm test` for both, then builds the Docker image (`docker.yml`) for `linux/amd64` and `linux/arm64`. |
+| **CI** (`ci.yml`) | Changes to `backend/` or `frontend/` | Lint, build and `npm test` for both, then builds the Docker image (`docker.yml`) for `linux/amd64` and `linux/arm64`, each on a native runner, and joins them into one multi-platform image. |
 | **Release** (`release.yml`) | A `vX.Y.Z` tag | Runs CI, publishes the image's version tags and `latest`, then creates the GitHub Release. |
 | **Docker cleanup** (`docker-cleanup.yml`) | Daily | Deletes images tagged only `sha-*` after 7 days (`scripts/ghcr-cleanup.sh`). Run it by hand with *dry run* to see what it would delete. |
 | **Scripts** (`scripts.yml`) | Changes to `scripts/` | ShellCheck and the scripts' own tests. |

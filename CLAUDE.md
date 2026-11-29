@@ -52,7 +52,8 @@ The **API** workflow runs `npm run openapi:check` and fails on a stale copy.
 ## CI, image and releases
 
 - **CI** (`ci.yml`) lints, builds and tests both packages, then calls
-  `docker.yml`, which builds `backend/Dockerfile` for amd64 and arm64.
+  `docker.yml`, which builds `backend/Dockerfile` for amd64 and arm64, each
+  on a native runner (no QEMU), and joins them into one multi-platform image.
   The image is pushed to GHCR only after the checks pass: `:beta` and
   `:sha-<7>` from `master`, `:X.Y.Z :X.Y :X :latest` from a release tag.
   Pull requests and other branches only build it.
