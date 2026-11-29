@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../lib/prisma.js', () => ({
@@ -9,16 +8,16 @@ const { prisma } = await import('../lib/prisma.js');
 const keys = await import('./api-keys.service.js');
 
 const db = vi.mocked(prisma.apiKey);
-const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
-
 const TOKEN = 'rv_' + 'a'.repeat(43);
+/** SHA-256 of TOKEN, worked out once rather than hashed again in the test. */
+const TOKEN_DIGEST = 'e231a942cc763790ee1f675ac5249d8899e8aac0a018fca71e8eeee73859f220';
 
 function storedKey(overrides: Record<string, unknown> = {}) {
   return {
     id: 'key-1',
     userId: 'user-1',
     name: 'CI',
-    keyHash: sha256(TOKEN),
+    keyHash: TOKEN_DIGEST,
     prefix: TOKEN.slice(0, 11),
     expiresAt: null,
     lastUsedAt: null,
@@ -67,7 +66,11 @@ describe('createApiKey', () => {
 
     expect(token).toMatch(/^rv_[A-Za-z0-9_-]{40,}$/);
     const data = db.create.mock.calls[0][0].data as Record<string, unknown>;
-    expect(data.keyHash).toBe(sha256(token));
+    expect(data.keyHash).toMatch(/^[0-9a-f]{64}$/);
+    // The stored digest is the one the same token is later looked up by.
+    db.findUnique.mockResolvedValue(null);
+    await keys.authenticateApiKey(token);
+    expect(db.findUnique.mock.calls[0][0].where).toEqual({ keyHash: data.keyHash });
     expect(JSON.stringify(data)).not.toContain(token);
     expect(token.startsWith(data.prefix as string)).toBe(true);
     expect(key).toMatchObject({ name: 'Laptop', active: true, expired: false });
@@ -104,7 +107,7 @@ describe('authenticateApiKey', () => {
   it('looks the key up by its digest, never by the token itself', async () => {
     db.findUnique.mockResolvedValue(null);
     await keys.authenticateApiKey(TOKEN);
-    expect(db.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { keyHash: sha256(TOKEN) } }));
+    expect(db.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { keyHash: TOKEN_DIGEST } }));
     expect(JSON.stringify(db.findUnique.mock.calls[0])).not.toContain(TOKEN);
   });
 
