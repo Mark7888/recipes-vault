@@ -22,7 +22,7 @@ vi.mock('./services/link-preview.service.js', async (importOriginal) => ({
 }));
 
 const { getRecipeByShareToken } = await import('./services/recipes.service.js');
-const { createApp } = await import('./app.js');
+const { createApp, parseTrustProxy } = await import('./app.js');
 
 const findShared = vi.mocked(getRecipeByShareToken);
 let server: Server;
@@ -78,5 +78,21 @@ describe('GET /shared/:token link previews', () => {
     expect(generic.url).toBe('https://recipes.example/recipes');
     expect({ ...unknown, url: undefined }).toEqual({ ...generic, url: undefined });
     expect(unknown.noindex).toBeUndefined();
+  });
+});
+
+describe('parseTrustProxy', () => {
+  it.each([
+    [undefined, undefined],
+    ['', undefined],
+    ['  ', undefined],
+    ['true', true],
+    ['false', false],
+    ['1', 1],
+    [' 2 ', 2],
+    ['loopback', 'loopback'],
+    ['10.0.0.0/8, 172.16.0.0/12', '10.0.0.0/8, 172.16.0.0/12'],
+  ])('reads %j as %j', (raw, expected) => {
+    expect(parseTrustProxy(raw)).toBe(expected);
   });
 });

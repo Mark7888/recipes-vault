@@ -212,10 +212,12 @@ function metaTags(preview: LinkPreview): string {
 }
 
 export function injectPreview(html: string, preview: LinkPreview): string {
-  const withTitle = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(preview.title)}</title>`);
+  // Replacer functions, not strings: in a replacement string "$&", "$`" and
+  // "$'" are patterns, and these values come from whoever wrote the recipe.
+  const withTitle = html.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escapeHtml(preview.title)}</title>`);
   const closingHead = /[ \t]*<\/head>/i;
   return closingHead.test(withTitle)
-    ? withTitle.replace(closingHead, `${metaTags(preview)}\n  </head>`)
+    ? withTitle.replace(closingHead, () => `${metaTags(preview)}\n  </head>`)
     : `${metaTags(preview)}\n${withTitle}`;
 }
 

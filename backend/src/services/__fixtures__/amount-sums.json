@@ -1,0 +1,26 @@
+{
+  "//": "addAmounts cases shared by backend/src/services/shopping-list.service.test.ts and frontend/src/utils/amounts.test.ts: the two copies of the merge math must agree. [a, b, expected sum]",
+  "cases": [
+    ["1", "2", "3"],
+    ["1/2", "1 1/2", "2"],
+    ["1,5", "1", "2.5"],
+    ["0.5", "0.25", "0.75"],
+    ["1/3", "1/3", "0.67"],
+    [" 2 ", "3", "5"],
+    ["", "3", "3"],
+    ["2", "  ", "2"],
+    ["", "", ""],
+    ["a pinch", "1", "a pinch + 1"],
+    ["1", "to taste", "1 + to taste"],
+    ["2-3", "1", "2-3 + 1"],
+    ["1/0", "1", "1/0 + 1"],
+    ["1 0/0", "1", "1 0/0 + 1"],
+    ["½", "½", "1"],
+    ["1½", "½", "2"],
+    ["1 ½", "1", "2.5"],
+    ["¼", "¾", "1"],
+    ["fél", "1", "1.5"],
+    ["másfél", "fél", "2"],
+    ["Fél", "negyed", "0.75"]
+  ]
+}

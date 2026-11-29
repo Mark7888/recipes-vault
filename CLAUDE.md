@@ -50,6 +50,11 @@ key: mock `lib/prisma.ts`, `axios` and `dns` where a module reaches them.
 `backend/vitest.setup.ts` sets dummy values for the required environment
 variables, since `config/env.ts` exits without them. The backend build excludes
 tests from `dist/`; `npm test` type-checks them with `tsconfig.test.json`.
+Frontend tests run in Node; add `// @vitest-environment jsdom` to a file that
+needs the DOM. The amount math exists in both packages (`shopping-list.service.ts`
+and `utils/amounts.ts`); both are tested against
+`backend/src/services/__fixtures__/amount-sums.json`, so add a case there when
+changing either.
 
 - **New or substantially changed modules get unit tests** for the logic that
   can actually go wrong: parsing, mapping, validation, security checks,

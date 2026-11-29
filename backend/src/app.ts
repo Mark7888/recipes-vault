@@ -29,7 +29,13 @@ const REFRESH_TOKEN_COOKIE = 'refreshToken';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-function parseTrustProxy(value: string | undefined): boolean | number | string | undefined {
+/**
+ * TRUST_PROXY as Express wants it: a boolean, a hop count, or the list of
+ * proxy addresses as given. Surrounding spaces are dropped, since a stray one
+ * would otherwise turn "1" into an address list that matches nothing.
+ */
+export function parseTrustProxy(raw: string | undefined): boolean | number | string | undefined {
+  const value = raw?.trim();
   if (!value) return undefined;
   if (value === 'true') return true;
   if (value === 'false') return false;
