@@ -70,6 +70,18 @@ export const roleSchema = component(
   z.enum(['OWNER', 'EDITOR', 'VIEWER'])
 );
 
+/**
+ * The roles a request may hand out. OWNER is missing on purpose: a collection
+ * has exactly one owner and it changes hands only through the transfer flow,
+ * never as a direct role assignment.
+ */
+export const assignableRoleSchema = component(
+  'AssignableRole',
+  z.enum(['EDITOR', 'VIEWER'], {
+    error: 'Role must be EDITOR or VIEWER — ownership changes hands through the transfer flow.',
+  })
+);
+
 export const recipeOriginSchema = component(
   'RecipeOrigin',
   z.enum(['MANUAL', 'PARSED', 'PARSED_EDITED', 'AI_PARSED', 'AI_GENERATED']).meta({

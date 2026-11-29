@@ -1,5 +1,6 @@
 import { prisma } from '../lib/prisma.js';
 import { Prisma, Role } from '@prisma/client';
+import { isRecipeAccessibleByUser } from './recipes.service.js';
 
 /**
  * The title a user's own recipe book goes by. Derived from the username on
@@ -169,6 +170,13 @@ export async function deleteCollection(id: string) {
 }
 
 export async function addMember(collectionId: string, userId: string, role: Role) {
+  if (role === Role.OWNER) {
+    // The same rule updateMemberRole enforces. A collection has exactly one
+    // owner: the transfer accept path and the deleted-user cleanup both reason
+    // about "the owner" and about promoting someone when there is none, so a
+    // second OWNER row is a state neither was written for.
+    throw new Error('Use the ownership transfer flow to grant OWNER');
+  }
   if (role !== Role.VIEWER) {
     await assertNotDefaultCollection(collectionId, 'A recipe book can only be shared with Viewers');
   }
@@ -274,6 +282,19 @@ const BOOK_MEMBERSHIP_IS_AUTOMATIC =
 
 export async function addRecipeToCollection(collectionId: string, recipeId: string, addedById: string) {
   await assertNotDefaultCollection(collectionId, BOOK_MEMBERSHIP_IS_AUTOMATIC);
+
+  // Two questions have to be answered here, and the route's role gate only
+  // answers the first: may you write to this collection, and may you see this
+  // recipe at all? The second matters because the row written below is itself
+  // what grants access — isRecipeAccessibleByUser counts a recipe as readable
+  // once it sits in any collection you belong to. Without this check, posting
+  // an arbitrary id would open that recipe to be read, duplicated and kept.
+  if (!(await isRecipeAccessibleByUser(recipeId, addedById))) {
+    // Deliberately the same answer a non-existent recipe gets: a caller must
+    // not be able to use this endpoint to learn which ids are real.
+    throw new Error('Recipe not found');
+  }
+
   return prisma.recipeCollection.create({ data: { collectionId, recipeId, addedById } });
 }
 

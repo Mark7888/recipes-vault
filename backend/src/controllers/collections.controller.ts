@@ -78,9 +78,13 @@ export async function deleteCollectionHandler(req: Request, res: Response): Prom
 
 export async function addMemberHandler(req: Request, res: Response): Promise<void> {
   const id = req.params.id as string;
+  const parsed = addMemberSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid request.' });
+    return;
+  }
   try {
-    const { userId, role } = addMemberSchema.parse(req.body);
-    const membership = await addMember(id, userId, role);
+    const membership = await addMember(id, parsed.data.userId, parsed.data.role);
     res.status(201).json(membership);
   } catch (err) {
     res.status(400).json({ error: (err as Error).message });
@@ -90,9 +94,13 @@ export async function addMemberHandler(req: Request, res: Response): Promise<voi
 export async function updateMemberRoleHandler(req: Request, res: Response): Promise<void> {
   const id = req.params.id as string;
   const userId = req.params.userId as string;
+  const parsed = updateMemberRoleSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid request.' });
+    return;
+  }
   try {
-    const { role } = updateMemberRoleSchema.parse(req.body);
-    const membership = await updateMemberRole(id, userId, role);
+    const membership = await updateMemberRole(id, userId, parsed.data.role);
     res.json(membership);
   } catch (err) {
     res.status(400).json({ error: (err as Error).message });

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { component } from '../openapi/registry.js';
-import { dateTime, roleSchema, userRefSchema } from './common.schema.js';
+import { assignableRoleSchema, dateTime, roleSchema, userRefSchema } from './common.schema.js';
 import { recipeListItemSchema } from './recipes.schema.js';
 
 export const membershipSchema = component(
@@ -100,13 +100,13 @@ export const addMemberSchema = component(
   'AddCollectionMemberRequest',
   z.object({
     userId: z.uuid().meta({ description: 'Find it with GET /users/search.' }),
-    role: roleSchema,
+    role: assignableRoleSchema,
   })
 );
 
 export const updateMemberRoleSchema = component(
   'UpdateMemberRoleRequest',
-  z.object({ role: roleSchema })
+  z.object({ role: assignableRoleSchema })
 );
 
 export const addCollectionRecipeSchema = component(
