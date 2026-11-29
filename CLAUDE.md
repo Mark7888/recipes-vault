@@ -18,7 +18,8 @@ Default branch: `master`.
 | `frontend/` | React 19 + Chakra UI v3 + TanStack Query v5 (Vite, `vite-plugin-pwa`). |
 | `docs/site/` | User and operator documentation (Starlight), published to https://mark7888.github.io/recipes-vault/. Its API reference is rendered from `docs/site/openapi.json`. |
 | `misc/` | The source icon and `icon.py`, which generates the favicon and PWA icons. |
-| `docker-compose.yml`, `backend/Dockerfile`, `.env.example` | The production setup. |
+| `docker-compose.yml`, `backend/Dockerfile`, `.env.example` | The production setup. Compose runs the published image `ghcr.io/mark7888/recipes-vault`; `--build` builds it from the checkout. |
+| `.github/workflows/`, `scripts/` | CI (`ci.yml` → `docker.yml`), releases (`release.yml`), image retention (`docker-cleanup.yml`, `scripts/ghcr-cleanup.sh`). |
 | `INFO.md` | Operator one-off commands (schema push with data loss, origin backfill). |
 
 ## Build, lint, run
@@ -26,23 +27,40 @@ Default branch: `master`.
 Node 24.
 
 ```sh
-cd backend  && npm ci && npm run lint && npm run build   # tsc
-cd frontend && npm ci && npm run lint && npm run build   # tsc -b + vite build
+cd backend  && npm ci && npm run lint && npm run build && npm test   # tsc
+cd frontend && npm ci && npm run lint && npm run build && npm test   # tsc -b + vite build
 cd docs/site && npm ci && npm run build                  # also validates every internal link
 ```
 
 Local dev: PostgreSQL 16, `.env` from `.env.example`, then
 `cd backend && npx prisma db push && npm run dev` (API on :3000) and
 `cd frontend && npm run dev` (Vite on :5173, proxies `/api` and `/images`).
-Production: `docker compose up --build -d`; the container runs
+Production: `docker compose pull && docker compose up -d` (or `up --build -d`
+from source); the container runs
 `prisma db push` on start, so schema changes apply automatically.
 
-There is no test suite; lint and both builds must pass before pushing.
+There are no tests yet: `npm test` in `backend/` and `frontend/` is a placeholder
+that CI runs as is (no `--if-present`, so a broken `test` script fails CI).
+Replace it with the real runner when adding tests. Lint, both builds and
+`npm test` must pass before pushing.
 
 After changing an endpoint or a request/response schema, run
 `cd backend && npm run openapi` and commit the regenerated
 `docs/site/openapi.json`, which the docs site renders its API reference from.
 The **API** workflow runs `npm run openapi:check` and fails on a stale copy.
+
+## CI, image and releases
+
+- **CI** (`ci.yml`) lints, builds and tests both packages, then calls
+  `docker.yml`, which builds `backend/Dockerfile` for amd64 and arm64.
+  The image is pushed to GHCR only after the checks pass: `:beta` and
+  `:sha-<7>` from `master`, `:X.Y.Z :X.Y :X :latest` from a release tag.
+  Pull requests and other branches only build it.
+- **Release** (`release.yml`): push a `vX.Y.Z` tag on `master`; it runs CI
+  and creates the GitHub Release with generated notes. `-rc.N` tags are
+  pre-releases and move neither `:latest` nor `:X.Y` / `:X`.
+- **Docker cleanup** deletes `sha-*`-only images after 7 days.
+- The image tags are documented in `self-hosting/docker.mdx`; keep it in sync.
 
 ## Conventions
 

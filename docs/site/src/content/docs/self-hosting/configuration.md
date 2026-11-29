@@ -18,6 +18,12 @@ After changing `.env`, apply it with `docker compose up -d`.
 | `ADMIN_USERNAME` | The admin's username. The admin exists only here, not in the database. |
 | `ADMIN_PASSWORD` | The admin's password, at least 8 characters. |
 
+## Image
+
+| Variable | Default | Description |
+|---|---|---|
+| `RECIPEVAULT_TAG` | `latest` | Which tag of `ghcr.io/mark7888/recipes-vault` Compose runs: `latest`, a version (`1.2.3`, `1.2`, `1`) or `beta`. Apply it with `docker compose pull && docker compose up -d`. → [Image tags](/recipes-vault/self-hosting/docker/#image-tags) |
+
 ## Server
 
 | Variable | Default | Description |

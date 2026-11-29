@@ -1,5 +1,8 @@
 services:
   app:
+    # The published image; RECIPEVAULT_TAG pins a version (latest, 1.2.3, 1.2,
+    # 1, beta). `docker compose up --build` builds it from this checkout instead.
+    image: ghcr.io/mark7888/recipes-vault:${RECIPEVAULT_TAG:-latest}
     build:
       context: .
       dockerfile: backend/Dockerfile

@@ -1,5 +1,7 @@
 # Stage 1: Build frontend
-FROM node:24-alpine AS frontend-build
+# The bundle is the same on every CPU, so it builds once on the build machine's
+# own platform, even for a multi-platform image (no emulation for Vite).
+FROM --platform=$BUILDPLATFORM node:24-alpine AS frontend-build
 ARG ENVIRONMENT=production
 WORKDIR /build/frontend
 COPY frontend/package*.json ./
@@ -8,6 +10,7 @@ COPY frontend/ ./
 RUN if [ "$ENVIRONMENT" = "development" ]; then npm run build:dev; else npm run build; fi
 
 # Stage 2: Install backend deps and build
+# Per target platform: argon2 and the Prisma engines are native code.
 FROM node:24-alpine AS backend-build
 WORKDIR /build/backend
 COPY backend/package*.json ./

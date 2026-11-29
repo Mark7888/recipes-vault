@@ -5,8 +5,9 @@ description: Run RecipeVault and PostgreSQL with Docker Compose.
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-RecipeVault ships as a `docker-compose.yml` with two services: `app` (the API and the web app,
-built from this repository) and `db` (PostgreSQL 16).
+RecipeVault ships as a Docker image, `ghcr.io/mark7888/recipes-vault`, and a `docker-compose.yml`
+with two services: `app` (the API and the web app, from that image) and `db` (PostgreSQL 16).
+The image is built for `linux/amd64` and `linux/arm64`, so it also runs on a Raspberry Pi 4 or newer.
 
 **You need** a machine with Docker and Docker Compose, and — to use it from outside your home
 network — a domain pointing at it and a reverse proxy for TLS (nginx, Caddy, Traefik…). The proxy
@@ -14,12 +15,13 @@ is not part of this repository.
 
 <Steps>
 
-1. **Clone and configure.**
+1. **Download the Compose file and configure.** You need two files from the repository, not the
+   whole checkout:
 
    ```sh
-   git clone https://github.com/Mark7888/recipes-vault.git recipevault
-   cd recipevault
-   cp .env.example .env
+   mkdir recipevault && cd recipevault
+   curl -fsSLO https://raw.githubusercontent.com/Mark7888/recipes-vault/master/docker-compose.yml
+   curl -fsSL -o .env https://raw.githubusercontent.com/Mark7888/recipes-vault/master/.env.example
    ```
 
    Edit `.env` and set at least these:
@@ -38,12 +40,14 @@ is not part of this repository.
    # or: openssl rand -hex 48
    ```
 
-   Everything else is optional. → [Configuration](/recipes-vault/self-hosting/configuration/)
+   Everything else is optional; `RECIPEVAULT_TAG` picks the [image tag](#image-tags).
+   → [Configuration](/recipes-vault/self-hosting/configuration/)
 
-2. **Build and start.**
+2. **Pull and start.**
 
    ```sh
-   docker compose up --build -d
+   docker compose pull
+   docker compose up -d
    ```
 
    The database schema is created or updated automatically on every start. The app listens on
@@ -74,3 +78,37 @@ Two Docker volumes hold everything:
 
 Compose prefixes them with the project name, e.g. `recipevault_pgdata`. Back up both. →
 [Operations](/recipes-vault/self-hosting/operations/)
+
+## Image tags
+
+Every image is published to the GitHub Container Registry as
+[`ghcr.io/mark7888/recipes-vault`](https://github.com/Mark7888/recipes-vault/pkgs/container/recipes-vault).
+Set the tag with `RECIPEVAULT_TAG` in `.env` (default `latest`).
+
+| Tag | What it is | Kept |
+|---|---|---|
+| `latest` | The newest release. | Always |
+| `1.2.3` | Exactly that release. | Forever |
+| `1.2`, `1` | The newest release of that minor / major version. | Forever |
+| `1.3.0-rc.1` | A pre-release, for testing. `latest`, `1.3` and `1` don't move for it. | Forever |
+| `beta` | The newest build of the default branch: unreleased changes, may break. | Always |
+| `sha-abc1234` | The build of one commit on the default branch. | 7 days, unless it is also a release or `beta` |
+
+Releases and their notes are on the [Releases](https://github.com/Mark7888/recipes-vault/releases)
+page. To pin a version, set e.g. `RECIPEVAULT_TAG=1.2.3` and run `docker compose pull && docker
+compose up -d`. → [Updating](/recipes-vault/self-hosting/operations/#updating)
+
+## Build from source
+
+To run your own changes, or on a platform the image isn't built for, build the image from a
+checkout instead of pulling it:
+
+```sh
+git clone https://github.com/Mark7888/recipes-vault.git recipevault
+cd recipevault
+cp .env.example .env
+docker compose up --build -d
+```
+
+The image you build gets the same name and tag as the published one, so a later
+`docker compose pull` replaces it with the published image again.

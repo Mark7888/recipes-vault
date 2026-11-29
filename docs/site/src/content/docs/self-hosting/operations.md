@@ -6,12 +6,22 @@ description: Updating, backups, restores and logs.
 ## Updating
 
 ```sh
-git pull
-docker compose up --build -d
+docker compose pull
+docker compose up -d
 ```
 
-The database schema is updated automatically when the app starts. Installed apps pick up the new
-version and offer to reload.
+This fetches the image `RECIPEVAULT_TAG` names (`latest` unless you changed it) and restarts the app
+on it. The database schema is updated automatically when the app starts. Installed apps pick up the
+new version and offer to reload. The [Releases](https://github.com/Mark7888/recipes-vault/releases)
+page lists what changed in each version.
+
+To stay on one version, set `RECIPEVAULT_TAG` to it in `.env` (e.g. `1.2.3`, or `1.2` to get only
+its patch releases); to go back to an earlier one, set it to that version and run the same two
+commands. A schema change isn't undone by going back, so back up first (below). →
+[Image tags](/recipes-vault/self-hosting/docker/#image-tags)
+
+If you [built from source](/recipes-vault/self-hosting/docker/#build-from-source), update with
+`git pull && docker compose up --build -d` instead.
 
 ## Backups
 

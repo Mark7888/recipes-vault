@@ -1,4 +1,6 @@
+[![CI](https://github.com/Mark7888/recipes-vault/actions/workflows/ci.yml/badge.svg)](https://github.com/Mark7888/recipes-vault/actions/workflows/ci.yml)
 [![Docs](https://github.com/Mark7888/recipes-vault/actions/workflows/docs.yml/badge.svg)](https://github.com/Mark7888/recipes-vault/actions/workflows/docs.yml)
+[![Release](https://img.shields.io/github/v/release/Mark7888/recipes-vault)](https://github.com/Mark7888/recipes-vault/releases/latest)
 
 # RecipeVault
 
@@ -29,16 +31,21 @@ Node.js + Express, React, PostgreSQL; installable as a PWA.
 
 ## Quick start
 
+The image is `ghcr.io/mark7888/recipes-vault` (amd64 and arm64).
+
 ```sh
-git clone https://github.com/Mark7888/recipes-vault.git recipevault
-cd recipevault
-cp .env.example .env    # set POSTGRES_PASSWORD, JWT_SECRET, ADMIN_USERNAME, ADMIN_PASSWORD
-docker compose up --build -d
+mkdir recipevault && cd recipevault
+curl -fsSLO https://raw.githubusercontent.com/Mark7888/recipes-vault/master/docker-compose.yml
+curl -fsSL -o .env https://raw.githubusercontent.com/Mark7888/recipes-vault/master/.env.example
+# set POSTGRES_PASSWORD, JWT_SECRET, ADMIN_USERNAME, ADMIN_PASSWORD in .env
+docker compose up -d
 ```
 
 Then put it behind your reverse proxy and create the first invite link on
 `/admin` — [guide](https://mark7888.github.io/recipes-vault/self-hosting/docker/).
 Every setting: [Configuration](https://mark7888.github.io/recipes-vault/self-hosting/configuration/).
+Image tags (`latest`, versions, `beta`) and building from source:
+[Run with Docker](https://mark7888.github.io/recipes-vault/self-hosting/docker/#image-tags).
 
 ## Development
 

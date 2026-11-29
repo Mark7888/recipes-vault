@@ -9,6 +9,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:generate": "prisma generate",
     "lint": "eslint src",
+    "test": "echo \"No tests yet\"",
     "openapi": "tsx src/scripts/export-openapi.ts",
     "openapi:check": "tsx src/scripts/export-openapi.ts --check"
   },
