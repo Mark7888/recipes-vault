@@ -1,0 +1,88 @@
+# CLAUDE.md
+
+RecipeVault is a self-hosted, invite-only recipe box. One Node.js service
+serves the API and the React web app (an installable PWA), backed by
+PostgreSQL. Recipes are captured from any URL by the server; an optional AI
+assistant (OpenRouter) is off unless configured and enabled per user.
+
+Default branch: `master`.
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| `backend/` | Node.js 24 + Express 5 + TypeScript API, Prisma ORM (`prisma/schema.prisma`). In production it also serves the built frontend from `public/`. |
+| `backend/src/parsers/` | Per-site recipe parsers and `registry.ts`. The capture chain is site parser → JSON-LD → title-and-images fallback (`services/parser-dispatch.service.ts`). |
+| `backend/src/services/ai/` | OpenRouter client and the recipe assistant. |
+| `frontend/` | React 19 + Chakra UI v3 + TanStack Query v5 (Vite, `vite-plugin-pwa`). |
+| `docs/site/` | User and operator documentation (Starlight), published to https://mark7888.github.io/recipes-vault/. |
+| `misc/` | The source icon and `icon.py`, which generates the favicon and PWA icons. |
+| `docker-compose.yml`, `backend/Dockerfile`, `.env.example` | The production setup. |
+| `INFO.md` | Operator one-off commands (schema push with data loss, origin backfill). |
+
+## Build, lint, run
+
+Node 24.
+
+```sh
+cd backend  && npm ci && npm run lint && npm run build   # tsc
+cd frontend && npm ci && npm run lint && npm run build   # tsc -b + vite build
+cd docs/site && npm ci && npm run build                  # also validates every internal link
+```
+
+Local dev: PostgreSQL 16, `.env` from `.env.example`, then
+`cd backend && npx prisma db push && npm run dev` (API on :3000) and
+`cd frontend && npm run dev` (Vite on :5173, proxies `/api` and `/images`).
+Production: `docker compose up --build -d`; the container runs
+`prisma db push` on start, so schema changes apply automatically.
+
+There is no test suite; lint and both builds must pass before pushing.
+
+## Conventions
+
+- TypeScript `strict` everywhere. Validate request bodies with `zod` in the
+  controller; environment variables are parsed in `backend/src/config/env.ts`.
+- Backend logging goes through the pino `logger` (`src/lib/logger.ts`) with
+  structured fields — no `console.log`.
+- Routes → controllers → services. Route files only wire middleware
+  (`auth`, `role`, `ai-access`, rate limits) to controller functions.
+- Comments explain *why*, in plain prose; match the existing tone.
+- Commit subjects are short, imperative, sentence case, no prefix
+  (`Add a recipe multiplier that also scales the shopping list`).
+
+## Security rules (never weaken in a refactor)
+
+- Every outbound fetch of a user-supplied URL goes through
+  `utils/ssrf-guard.ts` (via `fetchPage` in `parser-dispatch.service.ts`) —
+  no private addresses, with the configured timeout and size caps.
+- State-changing requests pass `csrf.middleware.ts`; auth endpoints keep their
+  rate limiters. The refresh token stays in an `httpOnly` cookie.
+- Every AI endpoint requires a valid login **and** the per-user AI flag.
+  Conversations are never stored server-side.
+- Never log passwords, tokens, API keys or cookies.
+- Shared recipe pages (`/shared/:token`) carry `noindex`, and an unknown token
+  must preview exactly like the generic app.
+
+## Keep the documentation up to date
+
+**Every change that adds a feature or changes behaviour must update the
+documentation site in `docs/site/` in the same commit or PR.** That includes:
+
+- new or renamed pages, buttons, tabs, menu items or other UI text;
+- capture behaviour and newly supported sites (`supported-sites.md`);
+- environment variables, defaults, ports, Docker / Compose setup, reverse
+  proxy requirements or operator commands;
+- anything a user or operator would notice.
+
+Pages are in `docs/site/src/content/docs/`; the sidebar is in
+`docs/site/astro.config.mjs`. Environment variables are documented in
+`self-hosting/configuration.md` and `.env.example`, and passed through in
+`docker-compose.yml` — keep all three in sync. When the UI changes visibly,
+retake the affected screenshots in `docs/site/src/assets/screenshots/`
+(WebP). Keep `README.md` short: it links to the site rather than repeating it.
+
+Check the site still builds (this also validates every internal link):
+
+```sh
+cd docs/site && npm ci && npm run build
+```
