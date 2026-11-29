@@ -15,7 +15,11 @@ async function main() {
 
   const app = createApp();
   const server = app.listen(env.PORT, () => {
-    logger.info(`RecipeVault backend listening on port ${env.PORT}`);
+    // The port comes from the bound socket rather than the config: nothing read
+    // from the environment is logged, as some of it is secret.
+    const address = server.address();
+    const port = typeof address === 'object' && address ? address.port : undefined;
+    logger.info({ port }, 'RecipeVault backend listening');
   });
 
   process.on('SIGTERM', async () => {
