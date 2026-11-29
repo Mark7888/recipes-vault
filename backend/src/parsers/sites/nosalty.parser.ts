@@ -60,21 +60,37 @@ const parser: Parser = {
         : undefined;
 
     const rawImages = jsonLd['image'] as Array<{ url: string } | string> | undefined;
-    const imageUrls = (rawImages ?? [])
-      .map((img) => (typeof img === 'string' ? img : img.url))
-      .filter(Boolean);
+    // The same photo comes in several crops that differ only in the query
+    // string; downloading each would give the recipe three copies of it.
+    const imageUrls: string[] = [];
+    const seenImages = new Set<string>();
+    for (const img of rawImages ?? []) {
+      const src = typeof img === 'string' ? img : img?.url;
+      if (!src) continue;
+      const key = src.split('?')[0];
+      if (seenImages.has(key)) continue;
+      seenImages.add(key);
+      imageUrls.push(src);
+    }
 
-    // Ingredients from HTML — only select from lists with the "-nutrition" class
-    // to avoid picking up unrelated list items (e.g. "Friss receptek" at page bottom)
+    // Ingredients from the recipe's own list. The page reuses the same
+    // "-nutrition" list markup for its per-portion and per-100 g nutrition
+    // tables, so the list has to be the one inside the ingredients block.
+    // In a row, the text before the ingredient link is its amount ("1 kg") and
+    // the text after it a note ("ízlés szerint", "(vagy apróbb burgonya)").
     const ingredients: Ingredient[] = [];
-    $('ul[class~="-nutrition"] li.m-list__item').each((_, li) => {
+    $('.p-recipe__ingredients ul[class~="-nutrition"]').first().find('li.m-list__item').each((_, li) => {
       const $li = $(li);
-      const name = $li.find('a').first().text().trim();
-      if (!name) return;
-      const amountUnitRaw = $li.find('span').first().text().trim();
-      const parts = amountUnitRaw.split(/\s+/);
+      const $link = $li.find('a').first();
+      const baseName = $link.text().trim();
+      if (!baseName) return;
+      const before = $link.prevAll('span').toArray().reverse().map((el) => $(el).text().trim()).join(' ').trim();
+      const after = $link.nextAll('span').toArray().map((el) => $(el).text().trim()).filter(Boolean).join(' ');
+      const parts = before.split(/\s+/).filter(Boolean);
       const [amount, fusedUnit] = splitAmountUnit(parts[0] ?? '');
-      const unit = fusedUnit || parts.slice(1).join(' ');
+      const unit = amount ? fusedUnit || parts.slice(1).join(' ') : '';
+      // Text before the link that is not an amount ("kevés") belongs to the name.
+      const name = [amount ? '' : before, baseName, after].filter(Boolean).join(' ');
       ingredients.push({ amount, unit, name });
     });
 

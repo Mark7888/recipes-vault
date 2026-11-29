@@ -376,10 +376,13 @@ async function runExtraction(system: string, messages: ChatMessage[]): Promise<E
   }
 
   const notes = (data.notes ?? '').trim();
-  const tags = (data.tags ?? [])
-    .map((tag) => tag.toLowerCase().trim())
-    .filter((tag) => tag.length > 0 && tag.length <= 40)
-    .slice(0, 5);
+  // De-duplicated before the cut, so a repeated tag does not take the place of
+  // a distinct one.
+  const tags = [...new Set(
+    (data.tags ?? [])
+      .map((tag) => tag.toLowerCase().trim())
+      .filter((tag) => tag.length > 0 && tag.length <= 40)
+  )].slice(0, 5);
 
   return {
     title: title.slice(0, 200),
@@ -389,7 +392,7 @@ async function runExtraction(system: string, messages: ChatMessage[]): Promise<E
     cookTime: toPositiveInt(data.cookTimeMinutes),
     servings: toPositiveInt(data.servings),
     notes: notes ? notes : undefined,
-    tags: [...new Set(tags)],
+    tags,
   };
 }
 

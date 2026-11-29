@@ -56,7 +56,8 @@ const parser: Parser = {
     const jsonLd = extractRecipeFromJsonLd($);
 
     const title =
-      (jsonLd['name'] as string | undefined)?.trim() ||
+      // The JSON-LD name carries the site's own suffix ("… | Mindmegette.hu").
+      (jsonLd['name'] as string | undefined)?.replace(/\s*\|\s*Mindmegette(\.hu)?\s*$/i, '').trim() ||
       $('h1').first().text().trim() ||
       'Untitled Recipe';
 

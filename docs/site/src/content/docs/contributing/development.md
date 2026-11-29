@@ -97,11 +97,15 @@ structured data is missing or wrong.
 
 1. Add `backend/src/parsers/sites/<site>.parser.ts` exporting a `Parser`: its `domain` (without
    `www.`) and a `parse(html, url)` that returns a `ParsedRecipe`. Use `cheerio`, as the existing
-   parsers do.
+   parsers do, and the shared helpers in `backend/src/parsers/helpers.ts` for the page's JSON-LD
+   (durations, servings, images, steps with sections) and for splitting free-text ingredient lines.
 2. Return ingredients split into `amount`, `unit` and `name` where the page allows, so they scale.
    Insert `{ type: 'section', title }` entries where the page groups ingredients or steps.
 3. Register it in `backend/src/parsers/registry.ts`.
-4. List it on the [Supported sites](/recipes-vault/supported-sites/) page.
+4. Save a real recipe page from the site, trimmed to the parts the parser reads, as
+   `backend/src/parsers/sites/__fixtures__/<site>.html` (note the source URL in a comment at the
+   top), and test the parser against it in `<site>.parser.test.ts`.
+5. List it on the [Supported sites](/recipes-vault/supported-sites/) page.
 
 The fetching (and its SSRF guard) happens before the parser is called; a parser only ever sees
 HTML.

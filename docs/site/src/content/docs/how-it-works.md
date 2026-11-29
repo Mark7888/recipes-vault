@@ -14,11 +14,12 @@ When you give RecipeVault a link, the **server** fetches the page (not your brow
 through a chain of parsers, stopping at the first one that finds a recipe:
 
 1. **A site parser** written for that website. A handful of sites, mostly Hungarian ones, publish
-   recipes without usable structured data, so they get one of their own. →
-   [Supported sites](/recipes-vault/supported-sites/)
+   recipes without usable structured data, so they get one of their own. A site parser that finds
+   no ingredients and no steps (usually because the site was redesigned) hands over to the next
+   step. → [Supported sites](/recipes-vault/supported-sites/)
 2. **Structured data.** Most recipe sites embed a schema.org `Recipe` in JSON-LD for search
    engines. RecipeVault reads the same thing — which is why it works on sites it has never heard
-   of.
+   of. Steps the site groups under headings keep their sections.
 3. **The fallback.** Neither found anything: the recipe gets the page title and up to 15 large
    images, and you fill in the rest — or let the
    [AI read the page](/recipes-vault/guides/ai-assistant/#parse-a-page-with-ai) instead.
