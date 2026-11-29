@@ -21,9 +21,17 @@ describe('cookpad parser', async () => {
     expect(recipe.ingredients).toContainEqual({ amount: '0,25', unit: 'teáskanál', name: 'kurkuma' });
   });
 
-  it('leaves ingredients without an amount as name only', () => {
-    expect(recipe.ingredients).toContainEqual({ amount: '', unit: '', name: 'Só' });
+  it('keeps amount text that is not a number with the name', () => {
+    // Regression: "ízlés szerint" (to taste) and "szükség szerint" (as needed)
+    // were dropped.
+    expect(recipe.ingredients).toContainEqual({ amount: '', unit: '', name: 'Só ízlés szerint' });
+    expect(recipe.ingredients).toContainEqual({ amount: '', unit: '', name: 'Víz szükség szerint' });
     expect(recipe.ingredients).toContainEqual({ amount: '', unit: '', name: 'tálaláshoz Görög joghurt' });
+  });
+
+  it('reads a range as the amount', () => {
+    // Regression: "1-2 db" was dropped along with its unit.
+    expect(recipe.ingredients).toContainEqual({ amount: '1-2', unit: 'db', name: 'Bio leveskocka' });
   });
 
   it('numbers the steps', () => {
@@ -34,5 +42,22 @@ describe('cookpad parser', async () => {
   it('reads the cover image and the keyword tags', () => {
     expect(recipe.imageUrls).toEqual([expect.stringMatching(/^https:\/\/img-global\.cpcdn\.com\/recipes\//)]);
     expect(recipe.tags).toEqual(['rakott karfiol']);
+  });
+});
+
+describe('cookpad parser: a recipe in parts', async () => {
+  const recipe = await parser.parse(fixture('cookpad-grouped'), 'https://cookpad.com/hu/receptek/15562196');
+
+  it('turns the bold heading rows into sections', () => {
+    // Regression: "Besamel mártás:" came through as an ingredient.
+    expect(recipe.ingredients.filter((e) => 'type' in e)).toEqual([
+      { type: 'section', title: 'Besamel mártás' },
+      { type: 'section', title: 'TETEJÉRE' },
+    ]);
+    expect(recipe.ingredients.filter((e) => !('type' in e))).toHaveLength(18);
+  });
+
+  it('closes up a range written with spaces', () => {
+    expect(recipe.ingredients).toContainEqual({ amount: '20-30', unit: 'dkg', name: 'rizs kb.' });
   });
 });

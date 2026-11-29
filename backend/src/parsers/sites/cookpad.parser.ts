@@ -1,14 +1,17 @@
 import * as cheerio from 'cheerio';
 import type { Parser } from '../types.js';
-import type { ParsedRecipe, Ingredient, Instruction } from '../../types/index.js';
+import type { ParsedRecipe, IngredientEntry, Instruction } from '../../types/index.js';
 
 // Ingredient rows are pre-split by Cookpad into <bdi>amount unit</bdi> <span>name</span>,
 // e.g. "400 g" / "1 közepes fej" / "" (amount-less ingredients like salt have empty bdi).
-const NUMERIC_PREFIX = /^[\d.,/¼½¾⅓⅔⅛⅜⅝⅞]+$/;
-function splitAmountUnit(bdiText: string): [string, string] {
-  const tokens = bdiText.trim().split(/\s+/).filter(Boolean);
-  if (tokens.length === 0 || !NUMERIC_PREFIX.test(tokens[0])) return ['', ''];
-  return [tokens[0], tokens.slice(1).join(' ')];
+// The bdi can also hold a range ("20- 30 dkg") or no number at all ("ízlés szerint").
+const AMOUNT = /^(\d+(?:[.,]\d+)?(?:\/\d+)?(?:-\d+(?:[.,]\d+)?)?|[¼½¾⅓⅔⅛⅜⅝⅞])$/;
+function splitAmountUnit(bdiText: string): { amount: string; unit: string; rest: string } {
+  const text = bdiText.replace(/(\d)\s*[-–]\s*(\d)/g, '$1-$2').replace(/\s+/g, ' ').trim();
+  const tokens = text.split(' ').filter(Boolean);
+  if (tokens.length === 0) return { amount: '', unit: '', rest: '' };
+  if (!AMOUNT.test(tokens[0])) return { amount: '', unit: '', rest: text };
+  return { amount: tokens[0], unit: tokens.slice(1).join(' '), rest: '' };
 }
 
 const parser: Parser = {
@@ -18,13 +21,20 @@ const parser: Parser = {
 
     const title = $('h1').first().text().trim() || 'Untitled Recipe';
 
-    const ingredients: Ingredient[] = [];
+    // A heading row ("Besamel mártás:") is set in bold with an empty amount.
+    // Amount text that is not a number ("ízlés szerint") stays with the name.
+    const ingredients: IngredientEntry[] = [];
     $('#ingredients li').each((_, li) => {
       const $li = $(li);
-      const name = $li.find('span').first().text().trim();
-      if (!name) return;
-      const [amount, unit] = splitAmountUnit($li.find('bdi').first().text());
-      ingredients.push({ amount, unit, name });
+      const span = $li.find('span').first().text().replace(/\s+/g, ' ').trim();
+      if (!span) return;
+      const bdi = $li.find('bdi').first().text();
+      if ($li.hasClass('font-semibold') && !bdi.trim()) {
+        ingredients.push({ type: 'section', title: span.replace(/:$/, '').trim() });
+        return;
+      }
+      const { amount, unit, rest } = splitAmountUnit(bdi);
+      ingredients.push({ amount, unit, name: rest ? `${span} ${rest}` : span });
     });
 
     const instructions: Instruction[] = $('#steps li[id^="step_"]')

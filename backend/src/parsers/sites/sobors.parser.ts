@@ -1,6 +1,6 @@
 import * as cheerio from 'cheerio';
 import type { Parser } from '../types.js';
-import type { ParsedRecipe, Ingredient, Instruction } from '../../types/index.js';
+import type { ParsedRecipe, IngredientEntry, InstructionEntry } from '../../types/index.js';
 import { findJsonLdRecipe, jsonLdImages, jsonLdTags, parseDuration, parseServings } from '../helpers.js';
 
 /**
@@ -20,9 +20,16 @@ const parser: Parser = {
       $('h1').first().text().trim() ||
       'Untitled Recipe';
 
-    const ingredients: Ingredient[] = [];
-    $('.ingredient-row .ingredient-data').each((_, el) => {
+    // A recipe in parts has one list per part, each after a "Fehér piskóta:"
+    // sub-title, which becomes a section.
+    const ingredients: IngredientEntry[] = [];
+    $('.recipe-container').find('p.sub-title, .ingredient-row .ingredient-data').each((_, el) => {
       const $el = $(el);
+      if ($el.is('p.sub-title')) {
+        const title = $el.text().replace(/\s+/g, ' ').trim().replace(/:$/, '').trim();
+        if (title) ingredients.push({ type: 'section', title });
+        return;
+      }
       const name = ($el.attr('data-raw-name') ?? $el.find('.display-name').text()).trim();
       if (!name) return;
       const amount = ($el.attr('data-raw-qty') ?? $el.find('.display-qty').text()).trim();
@@ -30,12 +37,21 @@ const parser: Parser = {
       ingredients.push({ amount, unit, name });
     });
 
-    const instructions: Instruction[] = $('.recipe-preparation p')
-      .map((_, p) => $(p).text().replace(/\s+/g, ' ').trim())
-      .get()
+    // One step per paragraph. A paragraph that is nothing but bold text
+    // ("Fehér piskóta:") heads the steps after it; bold words inside a
+    // sentence are just emphasis.
+    const instructions: InstructionEntry[] = [];
+    let step = 0;
+    $('.recipe-preparation p').each((_, p) => {
+      const $p = $(p);
+      const text = $p.text().replace(/\s+/g, ' ').trim();
       // The block opens with an "Elkészítés:" label that is not a step.
-      .filter((text) => text && !/^Elkészítés(e)?:?$/i.test(text))
-      .map((text, i) => ({ step: i + 1, text }));
+      if (!text || /^Elkészítés(e)?:?$/i.test(text)) return;
+      const bold = $p.children('b, strong');
+      const allBold = bold.length > 0 && bold.text().replace(/\s+/g, ' ').trim() === text;
+      if (allBold) instructions.push({ type: 'section', title: text.replace(/:$/, '').trim() });
+      else instructions.push({ step: ++step, text });
+    });
 
     const description = typeof jsonLd.description === 'string' ? jsonLd.description.trim() : '';
 

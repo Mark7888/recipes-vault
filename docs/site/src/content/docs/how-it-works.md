@@ -19,10 +19,13 @@ through a chain of parsers, stopping at the first one that finds a recipe:
    step. → [Supported sites](/recipes-vault/supported-sites/)
 2. **Structured data.** Most recipe sites embed a schema.org `Recipe` in JSON-LD for search
    engines. RecipeVault reads the same thing — which is why it works on sites it has never heard
-   of. Steps the site groups under headings keep their sections.
+   of.
 3. **The fallback.** Neither found anything: the recipe gets the page title and up to 15 large
    images, and you fill in the rest — or let the
    [AI read the page](/recipes-vault/guides/ai-assistant/#parse-a-page-with-ai) instead.
+
+Where a page groups its ingredients or steps under headings ("For the dough", "For the filling"),
+the recipe keeps them as [sections](/recipes-vault/guides/edit/#sections).
 
 Images are downloaded and stored with the recipe, so a recipe keeps working when the original
 page changes or disappears. The original link is kept as **Original recipe**.

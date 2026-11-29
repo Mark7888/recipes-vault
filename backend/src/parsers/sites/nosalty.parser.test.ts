@@ -55,3 +55,28 @@ describe('nosalty parser', async () => {
     expect(recipe.tags).toHaveLength(17);
   });
 });
+
+describe('nosalty parser: a recipe in parts', async () => {
+  const recipe = await parser.parse(
+    fixture('nosalty-grouped'),
+    'https://www.nosalty.hu/recept/bajai-halaszle-eredeti-recept-hazi-gyufateszta',
+  );
+
+  it('reads every group of ingredients, under its heading', () => {
+    // Regression: only the first group was read, so the pasta for the fish
+    // soup went missing.
+    expect(recipe.ingredients[0]).toEqual({ type: 'section', title: 'A halászléhez' });
+    expect(recipe.ingredients.slice(-4)).toEqual([
+      { type: 'section', title: 'A házi gyufatésztához' },
+      { amount: '200', unit: 'g', name: 'finomliszt' },
+      { amount: '2', unit: 'db', name: 'tojás' },
+      { amount: '2', unit: 'csepp', name: 'víz' },
+    ]);
+    expect(recipe.ingredients.filter((e) => !('type' in e))).toHaveLength(11);
+  });
+
+  it('groups the steps the same way, numbering them across the groups', () => {
+    const outline = recipe.instructions.map((e) => ('type' in e ? `# ${e.title}` : e.step));
+    expect(outline).toEqual(['# A halászléhez', 1, 2, 3, 4, 5, 6, '# A házi gyufatésztához', 7, 8, 9]);
+  });
+});

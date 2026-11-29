@@ -19,15 +19,18 @@ describe('mindmegette parser', async () => {
     expect(recipe.imageUrls[0]).toMatch(/^https:\/\/cdn\.mindmegette\.hu\//);
   });
 
-  it('splits ingredient lines into amount, unit and name', () => {
+  it('reads the ingredients from the page, with the group heading', () => {
+    // The rendered list carries the "A sütéshez" (for frying) group the
+    // JSON-LD's flat list leaves out.
     expect(recipe.ingredients).toEqual([
-      { amount: '20', unit: 'dkg', name: 'Liszt' },
-      { amount: '2', unit: 'db', name: 'Tojás' },
-      { amount: '3', unit: 'dl', name: 'Tej' },
+      { amount: '20', unit: 'dkg', name: 'liszt' },
+      { amount: '2', unit: 'db', name: 'tojás' },
+      { amount: '3', unit: 'dl', name: 'tej' },
       { amount: '2', unit: 'dl', name: 'szénsavas ásványvíz' },
-      { amount: '1', unit: 'csipet', name: 'Só' },
-      { amount: '0.75', unit: 'dl', name: 'Olaj' },
-      { amount: '', unit: '', name: 'kevés Olaj' },
+      { amount: '1', unit: 'csipet', name: 'só' },
+      { amount: '0.75', unit: 'dl', name: 'olaj' },
+      { type: 'section', title: 'A sütéshez' },
+      { amount: '', unit: '', name: 'kevés olaj' },
     ]);
   });
 
@@ -40,5 +43,41 @@ describe('mindmegette parser', async () => {
     expect(recipe.tags).toContain('vegetáriánus');
     expect(new Set(recipe.tags).size).toBe(recipe.tags!.length);
     expect(recipe.tags).toHaveLength(20);
+  });
+});
+
+describe('mindmegette parser: a recipe in parts', async () => {
+  const recipe = await parser.parse(fixture('mindmegette-grouped'), 'https://www.mindmegette.hu/recept/bejgli-diosan-es-makosan');
+
+  it('puts every group of ingredients under its heading, without the trailing colon', () => {
+    // Regression: the walnut and the poppy-seed fillings ran together into
+    // one list, the same ingredients listed twice.
+    expect(recipe.ingredients.filter((e) => 'type' in e).map((e) => ('title' in e ? e.title : ''))).toEqual([
+      'A tésztához',
+      'A diós töltelékhez (1 db rúdhoz)',
+      'A mákos töltelékhez (1 db rúdhoz)',
+      'A kenéshez',
+    ]);
+    expect(recipe.ingredients.filter((e) => !('type' in e))).toHaveLength(24);
+    expect(recipe.ingredients.at(-1)).toEqual({ amount: '1', unit: 'db', name: 'tojás' });
+  });
+
+  it('keeps an amount without a number with the name', () => {
+    expect(recipe.ingredients).toContainEqual({ amount: '', unit: '', name: 'csipet só' });
+  });
+});
+
+describe('mindmegette parser: steps given as one block of text', async () => {
+  // Regression: a recipe whose JSON-LD steps are a single string made the
+  // parser throw, and the capture fell back to the generic extractor.
+  const recipe = await parser.parse(fixture('mindmegette-textsteps'), 'https://www.mindmegette.hu/recept/ferdinand-csiga');
+
+  it('reads the text as a step, without its "Elkészítés:" label', () => {
+    expect(recipe.instructions).toHaveLength(1);
+    expect(recipe.instructions[0]).toMatchObject({ step: 1, text: expect.stringMatching(/^A tészta hozzávalóit bedagasztjuk/) });
+  });
+
+  it('tidies a note on an ingredient', () => {
+    expect(recipe.ingredients).toContainEqual({ amount: '', unit: '', name: 'só (pici)' });
   });
 });

@@ -41,3 +41,28 @@ describe('sobors parser', async () => {
     expect(recipe.tags).toEqual(['felvágott', 'csirkemellsonka', 'egyszerű recept', 'húsétel', 'szendvicsalap']);
   });
 });
+
+describe('sobors parser: a recipe in parts', async () => {
+  const recipe = await parser.parse(fixture('sobors-grouped'), 'https://sobors.hu/receptek/bekebeli-somloi-galuska-recept/');
+
+  it('puts every list of ingredients under its sub-title', () => {
+    expect(recipe.ingredients.filter((e) => 'type' in e).map((e) => ('title' in e ? e.title : ''))).toEqual([
+      'Fehér piskóta', 'Kakaós piskóta', 'Diós piskóta', 'Szirup', 'Krém', 'Összerakás',
+    ]);
+    expect(recipe.ingredients.filter((e) => !('type' in e))).toHaveLength(31);
+  });
+
+  it('turns an all-bold paragraph into a heading and numbers the steps across them', () => {
+    const outline = recipe.instructions.map((e) => ('type' in e ? `# ${e.title}` : e.step));
+    expect(outline).toEqual([
+      '# Fehér piskóta', 1, 2, 3, 4, 5,
+      '# Kakaós piskóta', 6,
+      '# Diós piskóta', 7,
+      '# Szirup', 8,
+      '# Krém', 9,
+      '# Összerakás', 10, 11,
+      '# Tálalás', 12,
+      '# Így is lehet', 13,
+    ]);
+  });
+});
