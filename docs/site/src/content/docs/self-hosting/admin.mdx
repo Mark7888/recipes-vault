@@ -1,0 +1,58 @@
+---
+title: The admin panel
+description: Invite links, password resets, users and AI access.
+---
+
+import { Image } from 'astro:assets';
+import { Aside } from '@astrojs/starlight/components';
+import admin from '../../../assets/screenshots/admin.webp';
+
+The admin panel is at `/admin`. Sign in with `ADMIN_USERNAME` and `ADMIN_PASSWORD` from `.env`.
+The admin has no account in the app and cannot see anyone's recipes — the panel only manages
+access.
+
+<Image src={admin} alt="The Admin Panel: invite links with their status, users with Enable AI, Generate Reset Link and Delete buttons, and password reset links" class="screenshot" />
+
+## Invite links
+
+Registration is invite-only. Under **Invite Links**, type an optional description ("for Jane") and
+press **Create Invite**. Copy the URL and send it:
+
+```
+https://recipes.example.com/register?token=<token>
+```
+
+Each link registers one account. The list shows which are **Active**, **Used** (and by whom) or
+**Revoked**; **Revoke** an unused link you no longer want to work.
+
+## Users
+
+**Users** lists every account with when it joined.
+
+- **Enable AI** / **Disable AI** turns the [AI assistant](/recipes-vault/self-hosting/ai/) on or
+  off for that user. Disabling takes effect on their very next request.
+- **Generate Reset Link** creates a password-reset link for a user who forgot their password. It
+  works once and expires after 24 hours; reset links are listed under **Password Reset Links**.
+- **Delete** removes the account.
+
+<Aside type="caution" title="Deleting a user">
+	The user is signed out at once; their data is cleaned up in the background within a minute.
+	Recipes only they had are deleted with their photos. What other people depend on survives:
+	collections shared with others are handed to another member, recipes in any collection stay, and
+	a recipe book someone follows stays readable. This cannot be undone.
+</Aside>
+
+## From the command line
+
+The panel is a thin layer over a JSON API, so the same works with `curl`:
+
+```sh
+TOKEN=$(curl -s -X POST https://recipes.example.com/api/admin/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"…"}' | jq -r .token)
+
+curl -X POST https://recipes.example.com/api/admin/invites \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"description":"for Jane"}'
+```

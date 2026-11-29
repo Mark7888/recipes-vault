@@ -1,0 +1,29 @@
+---
+title: Share a recipe
+description: A public link that anyone can open, and that unfurls nicely in messengers.
+---
+
+To show a single recipe to someone — even someone without an account — open it and press
+**Share**. You get a link like
+
+```
+https://recipes.example.com/shared/<token>
+```
+
+Anyone with the link can view the recipe, with no sign-in. The token in the link is the only thing
+that protects it, so share it like you would share the recipe itself.
+
+## Link previews
+
+Posted into a messenger or a social site, the link unfurls with the recipe's **title**, its **cover
+photo** and a short summary — the notes if there are any, otherwise the number of ingredients and
+steps with the times.
+
+Shared pages tell search engines not to index them. An unknown or revoked link shows a plain
+RecipeVault preview, so a preview never gives away which links exist.
+
+If previews show the wrong address or no picture, the server doesn't know its public address —
+see [Behind a reverse proxy](/recipes-vault/self-hosting/reverse-proxy/).
+
+To share recipes with people who have an account, a [collection](/recipes-vault/guides/collections/)
+is usually better: they see changes and new recipes as you add them.

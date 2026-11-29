@@ -1,0 +1,56 @@
+---
+title: Collections
+description: Group recipes, share them with friends and family, and follow someone's whole recipe book.
+---
+
+import { Image } from 'astro:assets';
+import { Aside } from '@astrojs/starlight/components';
+import collections from '../../../assets/screenshots/collections.webp';
+import view from '../../../assets/screenshots/collection-view.webp';
+import manage from '../../../assets/screenshots/collection-manage.webp';
+
+A **collection** is a named group of recipes — "Weeknight dinners", "Christmas baking". A recipe
+can be in any number of collections. Collections are how you share recipes with other people on
+the same RecipeVault.
+
+<Image src={collections} alt="The Collections page with My Collections, Shared with me and Pending tabs" class="screenshot" />
+
+## Create one and add recipes
+
+On **Collections**, press **+ New Collection** and give it a name. To add a recipe, open it and
+use **Add to collection**.
+
+<Image src={view} alt="A collection with two recipes, showing who added each one" class="screenshot" />
+
+## Share a collection
+
+Open the collection and press **Manage Collection**. Under **Members**, search for a user by
+username and pick a role:
+
+| Role | Can |
+|---|---|
+| **Owner** | Everything: rename, manage members, delete. One per collection. |
+| **Editor** | Add and remove recipes. |
+| **Viewer** | Read the recipes. |
+
+<Image src={manage} alt="Managing a collection: rename it, members with their roles, transfer ownership and remove buttons, and the danger zone" class="screenshot" />
+
+Members see the collection under **Shared with me**. Anyone can **Leave Collection** from
+**Manage Collection**.
+
+<Aside>
+	Recipes stay owned by whoever added them. Deleting a collection, or removing someone from it,
+	never deletes recipes — they stay in their owners' libraries. To edit a recipe someone shared
+	with you, **Duplicate** it into your own library.
+</Aside>
+
+### Transfer ownership
+
+**Transfer ownership** next to a member offers them the collection. They accept or reject it under
+**Pending**; until then you stay the owner and can cancel it.
+
+## Your recipe book
+
+Every account has one collection it never has to fill: **"alice's Recipe Book"** holds everything
+you own, from the moment you capture it. Share it with someone and they can read your whole
+library as it grows. Members of a recipe book are always Viewers, and the book never changes hands.

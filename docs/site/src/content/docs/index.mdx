@@ -1,0 +1,51 @@
+---
+title: RecipeVault
+description: A self-hosted, invite-only recipe box. Capture recipes from any website, ad-free and under your control.
+template: splash
+hero:
+  tagline: A self-hosted, invite-only recipe box. Paste a link and keep the recipe — without the ads, the life story or the pop-ups.
+  image:
+    file: ../../assets/logo.png
+  actions:
+    - text: Get started
+      link: /recipes-vault/getting-started/
+      icon: right-arrow
+    - text: Run your own server
+      link: /recipes-vault/self-hosting/docker/
+      icon: seti:docker
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { Image } from 'astro:assets';
+import library from '../../assets/screenshots/library.webp';
+
+<Image src={library} alt="The RecipeVault library: recipe cards with photos, tags, source sites and cooking times" class="screenshot" />
+
+<CardGrid>
+	<Card title="Capture from any link" icon="external">
+		Paste a recipe URL, or put your domain in front of it in the address bar. Title, ingredients,
+		steps, times and photos come across; you fix the rest in the editor.
+	</Card>
+	<Card title="Cook from it" icon="list-format">
+		Scale a recipe to 0.5×, 2× or 10×, tick off what you already have, and send the rest to your shopping
+		list.
+	</Card>
+	<Card title="Share with your people" icon="star">
+		Collections with Owner, Editor and Viewer roles, a recipe book that follows your whole library,
+		and public links that unfurl nicely in messengers.
+	</Card>
+	<Card title="Yours to host" icon="seti:docker">
+		One container and a PostgreSQL database with Docker Compose. Invite-only; no ads, no tracking,
+		and an optional AI assistant that stays off until you turn it on.
+	</Card>
+</CardGrid>
+
+## Where to go next
+
+<CardGrid>
+	<LinkCard title="Getting started" href="/recipes-vault/getting-started/" />
+	<LinkCard title="Capture a recipe" href="/recipes-vault/guides/capture/" />
+	<LinkCard title="Set up the server with Docker" href="/recipes-vault/self-hosting/docker/" />
+	<LinkCard title="The AI assistant" href="/recipes-vault/guides/ai-assistant/" />
+</CardGrid>

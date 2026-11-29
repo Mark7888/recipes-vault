@@ -1,0 +1,41 @@
+---
+title: Set up the AI assistant
+description: Configure OpenRouter and enable the assistant per user.
+---
+
+The [AI assistant](/recipes-vault/guides/ai-assistant/) is optional and off by default — twice
+over: it doesn't exist until you configure a model, and then it stays off for every account until
+you enable it per user.
+
+## 1. Configure the model
+
+RecipeVault talks to [OpenRouter](https://openrouter.ai), so you can use any model they offer.
+Add your key to `.env`:
+
+```sh
+OPENROUTER_API_KEY=sk-or-…
+# optional: any OpenRouter slug with image input and structured output
+OPENROUTER_MODEL=google/gemini-3.1-flash-lite
+```
+
+Apply it with `docker compose up -d`. Swapping models later is the same: change the variable,
+restart — no code change. The other knobs (timeouts, output budget, rate limit, how much of a page
+is sent) are in [Configuration](/recipes-vault/self-hosting/configuration/#ai-assistant).
+
+## 2. Enable it for a user
+
+In the [admin panel](/recipes-vault/self-hosting/admin/), find the user under **Users** and press
+**Enable AI**. The same button disables it again, effective on their next request.
+
+## What it costs and what it sees
+
+You pay OpenRouter for what the assistant uses. `AI_RATE_LIMIT_PER_MINUTE` (default 20) caps each
+user, and `AI_PAGE_MAX_CHARS` bounds how much of a page goes into one parse.
+
+Every AI endpoint needs both a valid sign-in **and** the per-user flag. Pages the AI parses are
+fetched through the same guard as a normal capture (no private addresses, same timeout and size
+caps). Conversations are never stored on the server.
+
+Each user picks the language the assistant works in under
+[Preferences](/recipes-vault/guides/settings/#preferences); new accounts start on their browser's
+language.

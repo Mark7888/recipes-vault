@@ -1,0 +1,39 @@
+---
+title: Install the app
+description: Add RecipeVault to your phone's home screen or your desktop as a Progressive Web App.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+import { Image } from 'astro:assets';
+import phone from '../../../assets/screenshots/phone-library.webp';
+
+RecipeVault is a **Progressive Web App**: there is nothing to download from a store. Open your
+RecipeVault address in the browser, sign in, and install it from there. It then opens in its own
+window with a bottom navigation bar, like any other app.
+
+<Image src={phone} alt="RecipeVault installed on an Android phone, in dark mode, showing the recipe library" class="screenshot phone" />
+
+<Tabs>
+	<TabItem label="Android">
+		In Chrome, open the **⋮** menu and choose **Install app** (or **Add to Home screen**).
+
+		Once installed, RecipeVault appears in Android's **share sheet**. Share a recipe page from
+		any browser or app to RecipeVault and it is captured straight into your library — the editor
+		opens with the result.
+	</TabItem>
+	<TabItem label="iPhone and iPad">
+		In Safari, tap **Share**, then **Add to Home Screen**.
+
+		iOS doesn't let web apps appear in the share sheet. Use the
+		[URL prefix](/recipes-vault/guides/capture/#from-the-address-bar) instead.
+	</TabItem>
+	<TabItem label="Desktop">
+		In Chrome or Edge, click the install icon at the right end of the address bar, or choose
+		**Install RecipeVault** from the browser menu.
+	</TabItem>
+</Tabs>
+
+## Updates
+
+The app updates itself. When a new version has been deployed, a bar offers to reload into it;
+nothing is lost by reloading later.
