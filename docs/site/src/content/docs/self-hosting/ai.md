@@ -22,6 +22,14 @@ Apply it with `docker compose up -d`. Swapping models later is the same: change 
 restart — no code change. The other knobs (timeouts, output budget, rate limit, how much of a page
 is sent) are in [Configuration](/recipes-vault/self-hosting/configuration/#ai-assistant).
 
+:::caution[Bigger models need a bigger output budget]
+`AI_MAX_OUTPUT_TOKENS` defaults to 2048, which suits the default model. Reasoning ("thinking")
+models spend their thinking from that same budget and can use all of it before the answer starts:
+OpenRouter reports the call as a success, but the assistant says the reply was cut off, and the log
+says `AI reply hit the output token limit`. When you switch to such a model, raise
+`AI_MAX_OUTPUT_TOKENS` (8192 or more), or set `AI_REASONING_EFFORT=low` to make it think less.
+:::
+
 ## 2. Enable it for a user
 
 In the [admin panel](/recipes-vault/self-hosting/admin/), find the user under **Users** and press

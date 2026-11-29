@@ -41,7 +41,15 @@ export interface CompletionResult {
   content: string;
   /** True when the model hit the output budget mid-answer. */
   truncated: boolean;
-  usage?: { promptTokens?: number; completionTokens?: number; totalTokens?: number };
+  usage?: CompletionUsage;
+}
+
+export interface CompletionUsage {
+  promptTokens?: number;
+  completionTokens?: number;
+  /** The part of completionTokens a reasoning model spent thinking. */
+  reasoningTokens?: number;
+  totalTokens?: number;
 }
 
 interface ProviderResponse {
@@ -51,7 +59,12 @@ interface ProviderResponse {
     native_finish_reason?: string | null;
     error?: { code?: number | string; message?: string };
   }[];
-  usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    total_tokens?: number;
+    completion_tokens_details?: { reasoning_tokens?: number };
+  };
   error?: { code?: number | string; message?: string; metadata?: Record<string, unknown> };
 }
 
@@ -156,6 +169,9 @@ export async function requestCompletion(request: CompletionRequest): Promise<Com
     max_tokens: request.maxTokens ?? env.AI_MAX_OUTPUT_TOKENS,
     temperature: request.temperature ?? 0.7,
     ...(request.responseFormat && { response_format: request.responseFormat }),
+    // Only sent when the operator asked for it, so a model without reasoning
+    // support gets exactly the request it got before.
+    ...(env.AI_REASONING_EFFORT && { reasoning: { effort: env.AI_REASONING_EFFORT } }),
   };
 
   let response;
@@ -205,18 +221,39 @@ export async function requestCompletion(request: CompletionRequest): Promise<Com
   }
   if (choice.error) {
     const status = typeof choice.error.code === 'number' ? choice.error.code : undefined;
+    logger.error({ status, message: choice.error.message, model: env.OPENROUTER_MODEL }, 'AI provider error in choice');
     throw mapProviderError(status, choice.error.message);
   }
 
+  const usage: CompletionUsage = {
+    promptTokens: data.usage?.prompt_tokens,
+    completionTokens: data.usage?.completion_tokens,
+    reasoningTokens: data.usage?.completion_tokens_details?.reasoning_tokens,
+    totalTokens: data.usage?.total_tokens,
+  };
+
   const finishReason = choice.finish_reason ?? choice.native_finish_reason ?? null;
-  if (finishReason === 'content_filter') throw aiErrors.contentFiltered('finish_reason=content_filter');
+  if (finishReason === 'content_filter') {
+    logger.warn({ model: env.OPENROUTER_MODEL }, 'AI provider filtered the reply');
+    throw aiErrors.contentFiltered('finish_reason=content_filter');
+  }
 
   const content = readContent(choice.message?.content);
+  if (finishReason === 'length') {
+    // The provider calls this a success, so it shows as a 200 on their side.
+    // With a reasoning model the thinking counts against the same budget, and
+    // can use all of it before a single token of answer comes out — which is
+    // why the token counts are worth having here.
+    logger.warn(
+      { model: env.OPENROUTER_MODEL, maxTokens: body.max_tokens, usage, answerChars: content.length },
+      'AI reply hit the output token limit; raise AI_MAX_OUTPUT_TOKENS or lower AI_REASONING_EFFORT'
+    );
+  }
   if (!content) {
     // An empty body with finish_reason=length means the output budget was spent
     // before a single token of answer made it out.
     if (finishReason === 'length') throw aiErrors.truncated();
-    logger.error({ finishReason, model: env.OPENROUTER_MODEL }, 'AI returned an empty message');
+    logger.error({ finishReason, usage, model: env.OPENROUTER_MODEL }, 'AI returned an empty message');
     throw aiErrors.badResponse('empty message content');
   }
 
@@ -225,10 +262,6 @@ export async function requestCompletion(request: CompletionRequest): Promise<Com
   return {
     content,
     truncated: finishReason === 'length',
-    usage: {
-      promptTokens: data.usage?.prompt_tokens,
-      completionTokens: data.usage?.completion_tokens,
-      totalTokens: data.usage?.total_tokens,
-    },
+    usage,
   };
 }

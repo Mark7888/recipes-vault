@@ -37,6 +37,13 @@ const envSchema = z.object({
   OPENROUTER_MODEL: z.string().default('google/gemini-3.1-flash-lite'),
   AI_MAX_OUTPUT_TOKENS: z.coerce.number().default(2048),
   AI_TIMEOUT_MS: z.coerce.number().default(60000),
+  // How hard a reasoning model may think, passed to OpenRouter as
+  // `reasoning.effort`. Unset sends nothing and leaves it to the model. The
+  // thinking is billed as output and counts against AI_MAX_OUTPUT_TOKENS.
+  AI_REASONING_EFFORT: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.enum(['none', 'minimal', 'low', 'medium', 'high']).optional()
+  ),
   // Per-user request budget for the assistant (both chat and extraction).
   AI_RATE_LIMIT_PER_MINUTE: z.coerce.number().default(20),
   // How much of a page's text is handed to the model when a URL is parsed with

@@ -52,8 +52,9 @@ All optional; without `OPENROUTER_API_KEY` the assistant doesn't exist. →
 | `OPENROUTER_API_KEY` | *(empty)* | Your key from [openrouter.ai/keys](https://openrouter.ai/keys). Empty turns the assistant off for everyone. |
 | `OPENROUTER_MODEL` | `google/gemini-3.1-flash-lite` | Any OpenRouter model slug. It needs image input and structured output support. |
 | `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | Only if you proxy OpenRouter or run a compatible gateway. |
-| `AI_MAX_OUTPUT_TOKENS` | `2048` | Output budget per reply. |
+| `AI_MAX_OUTPUT_TOKENS` | `2048` | Output budget per reply. Enough for the default model; reasoning models spend their thinking from this same budget, so raise it (8192 or more) when you switch to one. |
 | `AI_TIMEOUT_MS` | `60000` | How long to wait for a reply. |
+| `AI_REASONING_EFFORT` | *(empty)* | `none`, `minimal`, `low`, `medium` or `high`: how hard a reasoning model may think, sent to OpenRouter as `reasoning.effort`. Empty leaves it to the model; models without reasoning ignore it. |
 | `AI_RATE_LIMIT_PER_MINUTE` | `20` | Requests per user per minute, to protect your credits. |
 | `AI_PAGE_MAX_CHARS` | `24000` | How much of a page's text is sent when parsing a URL with AI. |
 | `AI_APP_URL` | *(empty)* | Sent to OpenRouter as `HTTP-Referer`. |
