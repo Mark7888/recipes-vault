@@ -457,6 +457,10 @@
           },
           "owner": {
             "$ref": "#/components/schemas/UserRef"
+          },
+          "imagesDownloading": {
+            "description": "Only on `GET /recipes/{id}`: true while the images found by a capture are still being downloaded in the background. Poll until it is false to get the full image list.",
+            "type": "boolean"
           }
         },
         "required": [

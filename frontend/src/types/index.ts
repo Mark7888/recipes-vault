@@ -63,6 +63,8 @@ export interface Recipe {
   coverImageId?: string;
   coverImage?: Image;
   images?: Image[];
+  /** Set by GET /recipes/:id while a capture's images are still downloading. */
+  imagesDownloading?: boolean;
   tags: Tag[];
   createdAt: string;
   updatedAt: string;

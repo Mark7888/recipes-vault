@@ -16,7 +16,7 @@ import {
 } from '../services/recipes.service.js';
 import { getCollectionIdsContainingRecipe } from '../services/collections.service.js';
 import { findOrCreateTags } from '../services/tags.service.js';
-import { saveImage, saveImageRecord, deleteImageFile, reorderImages } from '../services/image-storage.service.js';
+import { saveImage, saveImageRecord, deleteImageFile, reorderImages, isDownloadingImages } from '../services/image-storage.service.js';
 import { prisma } from '../lib/prisma.js';
 import {
   createRecipeSchema,
@@ -75,7 +75,7 @@ export async function getRecipe(req: Request, res: Response): Promise<void> {
   if (!recipe) { res.status(404).json({ error: 'Recipe not found' }); return; }
   const accessible = await isRecipeAccessibleByUser(recipe.id, userId);
   if (!accessible) { res.status(403).json({ error: 'Forbidden' }); return; }
-  res.json(recipe);
+  res.json({ ...recipe, imagesDownloading: isDownloadingImages(recipe.id) });
 }
 
 export async function patchRecipe(req: Request, res: Response): Promise<void> {

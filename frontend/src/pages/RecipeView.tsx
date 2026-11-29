@@ -98,6 +98,12 @@ export default function RecipeView() {
     <Box maxW="800px" mx="auto" py={6}>
       <VStack align="start" gap={6}>
         <ImageGallery images={recipe.images ?? []} coverImageId={recipe.coverImageId} title={recipe.title} />
+        {recipe.imagesDownloading && (
+          <HStack gap={2} color="fg.muted" fontSize="sm" role="status">
+            <Spinner size="sm" />
+            <Text>Fetching images from the page…</Text>
+          </HStack>
+        )}
         <Flex
           justify="space-between"
           w="full"

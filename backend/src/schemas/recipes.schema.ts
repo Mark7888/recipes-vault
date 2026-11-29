@@ -41,6 +41,11 @@ export const recipeSchema = component(
     instructions: z.array(instructionEntrySchema),
     images: z.array(imageSchema),
     owner: userRefSchema.optional(),
+    imagesDownloading: z.boolean().optional().meta({
+      description:
+        'Only on `GET /recipes/{id}`: true while the images found by a capture are still being ' +
+        'downloaded in the background. Poll until it is false to get the full image list.',
+    }),
   })
 );
 
