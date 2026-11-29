@@ -17,6 +17,10 @@ const apiReference = createOpenAPISidebarGroup();
 export default defineConfig({
 	site: 'https://mark7888.github.io',
 	base: '/recipes-vault',
+	// Give every optimised image a srcset. Starlight renders the home page's
+	// hero logo at a fixed 400px, and without this Astro emits only that one
+	// size, which looks soft on high-density screens.
+	image: { layout: 'constrained' },
 	integrations: [
 		starlight({
 			title: 'RecipeVault',
