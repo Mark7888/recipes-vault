@@ -144,3 +144,7 @@ vite.config.ts.timestamp-*
 
 # Docker compose
 docker-compose.override.yml
+
+# asdf
+.tool-versions
+
