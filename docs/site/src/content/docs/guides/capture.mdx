@@ -1,0 +1,63 @@
+---
+title: Capture a recipe
+description: Four ways to get a recipe into RecipeVault — from a link, the address bar, the share sheet, or by hand.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import { Image } from 'astro:assets';
+import addLink from '../../../assets/screenshots/add-link.webp';
+
+Every recipe starts on **+ Add Recipe**. Whichever way you capture it, you land in the
+[editor](/recipes-vault/guides/edit/) with the result, so you can fix anything the page got wrong
+before you leave.
+
+<Image src={addLink} alt="The Add New Recipe page: From a link, Chat with AI and Manually, with a recipe URL filled in above the Capture Recipe button" class="screenshot" />
+
+## From a link
+
+1. Press **+ Add Recipe** and keep **From a link** selected.
+2. Paste the recipe's address into **Recipe URL**.
+3. Press **Capture Recipe**.
+
+The title, ingredients, steps, prep and cook time, servings and photos are copied across.
+Ingredients are split into amount, unit and name, so they can be
+[scaled](/recipes-vault/guides/cooking/#scale-a-recipe) later. How it works and which sites have
+special support: [How it works](/recipes-vault/how-it-works/#capturing-a-recipe).
+
+The sparkle button next to **Capture Recipe** has the AI read the page instead — for sites the
+normal capture can't handle. → [Parse a page with AI](/recipes-vault/guides/ai-assistant/#parse-a-page-with-ai)
+
+## From the address bar
+
+The fastest way on any device: put your RecipeVault address in front of the recipe's address.
+
+```
+https://www.seriouseats.com/some-recipe
+→ https://recipes.example.com/www.seriouseats.com/some-recipe
+```
+
+RecipeVault captures the page and opens the editor. If you're not signed in, it asks you to sign
+in first and then carries on.
+
+<Aside type="tip">
+	On a desktop browser you can save this as a bookmarklet:
+	`javascript:location.href='https://recipes.example.com/'+location.href.replace(/^https?:\/\//,'')`
+	(with your own address). Click it on any recipe page.
+</Aside>
+
+## From the share sheet (Android)
+
+With the app [installed](/recipes-vault/guides/install-the-app/), share a recipe page to
+**RecipeVault** from the browser or any app. It's captured just like a pasted link.
+
+## By hand
+
+Choose **Manually** on the Add Recipe page to start from an empty recipe and type it in. Paste a
+screenshot of a recipe with **From Clipboard** next to **Upload Image** to keep a photo of it.
+
+## When the capture comes back empty
+
+Some pages have no recipe RecipeVault can read; you then get the page title and its images, with
+no ingredients or steps. If the AI assistant is enabled for you, the editor offers to have the AI
+read the page, and its result replaces that half-empty recipe instead of leaving a duplicate.
+Otherwise, fill it in yourself.

@@ -1,0 +1,33 @@
+/* The app's green (its PWA theme colour and the brand palette in
+   frontend/src/theme), so the docs and the app look related. */
+:root {
+	--sl-color-accent-low: #10301f;
+	--sl-color-accent: #22c55e;
+	--sl-color-accent-high: #bbf7d0;
+}
+
+:root[data-theme='light'] {
+	--sl-color-accent-low: #dcfce7;
+	--sl-color-accent: #16a34a;
+	--sl-color-accent-high: #14532d;
+}
+
+/* Screenshots get a frame so a white UI does not melt into a white page. */
+.sl-markdown-content img.screenshot,
+.sl-markdown-content figure img {
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.5rem;
+	box-shadow: var(--sl-shadow-md);
+}
+
+/* Phone screenshots stay phone-sized instead of filling the column. */
+.sl-markdown-content img.screenshot.phone {
+	max-width: 320px;
+}
+
+.sl-markdown-content figure figcaption {
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-gray-3);
+	text-align: center;
+	margin-top: 0.5rem;
+}

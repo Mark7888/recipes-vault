@@ -1,0 +1,50 @@
+---
+title: AI assistant
+description: Chat your way to a recipe, parse stubborn pages, and rework saved recipes — all optional.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import { Image } from 'astro:assets';
+import chat from '../../../assets/screenshots/add-ai.webp';
+
+<Aside title="Off unless your admin turns it on">
+	The assistant only exists if the server operator has configured it, and even then it is off for
+	every account until the admin enables it for you. Without it, its buttons don't appear. →
+	[Set up the AI assistant](/recipes-vault/self-hosting/ai/)
+</Aside>
+
+Everything the assistant writes lands in the normal [editor](/recipes-vault/guides/edit/), so you
+always check and save the result yourself.
+
+## Chat with AI
+
+On **+ Add Recipe**, choose **Chat with AI**. Describe what you feel like, ask what you can make
+with what's in the fridge, or attach a screenshot of a recipe. When you like what you see, press
+**Save as recipe**: you land in the editor with everything filled in except the cover photo.
+
+<Image src={chat} alt="The Chat with AI tab with suggested prompts such as Suggest a quick weeknight dinner" class="screenshot" />
+
+Conversations are never stored on the server. They live in the browser tab until you save a recipe
+or leave the page.
+
+## Parse a page with AI
+
+For sites the normal capture can't read, press the **sparkle** button next to **Capture Recipe**.
+The server fetches the page and the AI parses its text; the photos the normal capture found are
+kept. You can type an instruction alongside it ("in grams, please").
+
+When a normal capture comes back with no ingredients or steps, the editor offers the same thing in
+a small dialog, and the AI's result replaces that half-empty recipe.
+
+## Rework a saved recipe
+
+The editor's button row has the same sparkle. Give it an instruction — "translate this to German",
+"scale it to 8 servings", "make it vegan" — and it either reworks the recipe from what is saved,
+or, for a recipe captured from a link, re-reads the original page with your instruction in hand.
+The recipe is rewritten in place, so it keeps its photos, its share link and its collections.
+
+## Language
+
+The assistant works in the **AI language** set under [Preferences](/recipes-vault/guides/settings/#preferences):
+it chats in it, writes recipes in it and translates the pages it parses into it — unless your
+conversation or instructions ask for something else, which always wins.

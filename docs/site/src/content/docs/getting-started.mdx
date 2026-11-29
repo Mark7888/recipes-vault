@@ -1,0 +1,35 @@
+---
+title: Getting started
+description: From an empty server to your first captured recipe.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+
+RecipeVault is a web app you host yourself. There is no public sign-up: the **admin** — whoever
+runs the server — hands out single-use invite links, and everyone else signs up through one.
+
+<Aside type="tip" title="Someone already runs RecipeVault for you?">
+	Skip to step 3: open the invite link they sent you.
+</Aside>
+
+<Steps>
+
+1. **Run the server.**
+   You need a machine with Docker and, for anything beyond your own network, a domain and a
+   reverse proxy for TLS. → [Run with Docker](/recipes-vault/self-hosting/docker/)
+
+2. **Create an invite link** on the admin page at `/admin`, signed in with the admin
+   credentials from your `.env`. → [The admin panel](/recipes-vault/self-hosting/admin/)
+
+3. **Register.** Open the invite link, pick a username and a password (at least 8 characters,
+   with an uppercase letter and a number). The link works once.
+
+4. **Install it on your phone** (optional). RecipeVault is a Progressive Web App: add it to your
+   home screen and it opens like an app — and on Android it shows up in the share sheet.
+   → [Install the app](/recipes-vault/guides/install-the-app/)
+
+5. **Capture your first recipe.** Press **+ Add Recipe**, paste a link and press
+   **Capture Recipe**. You land in the editor with everything filled in.
+   → [Capture a recipe](/recipes-vault/guides/capture/)
+
+</Steps>

@@ -1,0 +1,37 @@
+---
+title: Cooking from a recipe
+description: Scale a recipe, tick off what you have, and send the rest to the shopping list.
+---
+
+import { Image } from 'astro:assets';
+import view from '../../../assets/screenshots/recipe-view.webp';
+import scaled from '../../../assets/screenshots/recipe-scaled.webp';
+import phone from '../../../assets/screenshots/phone-recipe.webp';
+
+A recipe page shows the photos, the times, tags and notes, then the ingredients and the numbered
+steps. **Original recipe** links to the page it was captured from.
+
+<Image src={view} alt="A recipe page with its cover photo, Share, Duplicate, Edit and Delete buttons, times, tags and a note" class="screenshot" />
+
+## Scale a recipe
+
+Above the ingredients, **Make** sets a multiplier: **0.5×**, **1×**, **2×**, **3×**, or type any
+other number into the last box. Every amount and the serving count change on the spot. Fractions
+("1/2", "1 1/2"), decimals ("1.5" or "1,5") and ranges ("2–3") are handled; amounts with no number in them ("a pinch",
+"to taste") are left alone.
+
+The multiplier only changes what you see — the saved recipe stays as it is.
+
+<Image src={scaled} alt="A recipe at 2×, with doubled amounts and a button to add 10 missing ingredients to the shopping list at 2×" class="screenshot" />
+
+## Send the ingredients to your shopping list
+
+Tick the ingredients you **already have at home**, then press **Add N missing to shopping list**.
+The rest go to your [shopping list](/recipes-vault/guides/shopping-list/) — at the scaled amounts
+if you changed the multiplier — labelled with the recipe they came from.
+
+## On your phone
+
+The installed app shows the same page with the navigation at the bottom.
+
+<Image src={phone} alt="A recipe in the installed app on a phone, in dark mode, with the Make multiplier above the ingredients" class="screenshot phone" />

@@ -1,0 +1,35 @@
+---
+title: Shopping list
+description: One list for everything you need, grouped by recipe, with a history of past shops.
+---
+
+import { Image } from 'astro:assets';
+import shopping from '../../../assets/screenshots/shopping.webp';
+
+**Shopping** collects what you need to buy. The badge next to it in the navigation shows how many
+items are still on the list.
+
+<Image src={shopping} alt="The shopping list with items from two recipes and two added by hand" class="screenshot" />
+
+## Adding items
+
+- From a recipe: tick what you have, then **Add N missing to shopping list**. →
+  [Cooking from a recipe](/recipes-vault/guides/cooking/#send-the-ingredients-to-your-shopping-list)
+- By hand: fill in **Amount**, **Unit** and **Item name** at the top and press **+ Add**.
+
+Each item shows the recipe it came from; items you typed in are marked **Manual**. In **All**, the
+same item needed by several recipes is shown once with the amounts added up; switch to
+**By recipe** to group the list per recipe instead. The pencil edits an item, the cross removes it.
+
+## In the shop
+
+Tick items as you go, or **Select all**, and press **Bought**. When you're done, **Clear** ends the
+shopping: the bought items are saved to **History** and the whole list is cleared. If nothing was
+marked as bought, the list is just cleared.
+
+## History
+
+The **History** tab lists past shops. **+ Add to shopping list** puts one back on the list — handy
+for the weekly shop you do every week anyway.
+
+The shopping list is personal: nobody else sees it.

@@ -1,0 +1,76 @@
+---
+title: Run with Docker
+description: Run RecipeVault and PostgreSQL with Docker Compose.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+
+RecipeVault ships as a `docker-compose.yml` with two services: `app` (the API and the web app,
+built from this repository) and `db` (PostgreSQL 16).
+
+**You need** a machine with Docker and Docker Compose, and — to use it from outside your home
+network — a domain pointing at it and a reverse proxy for TLS (nginx, Caddy, Traefik…). The proxy
+is not part of this repository.
+
+<Steps>
+
+1. **Clone and configure.**
+
+   ```sh
+   git clone https://github.com/Mark7888/recipes-vault.git recipevault
+   cd recipevault
+   cp .env.example .env
+   ```
+
+   Edit `.env` and set at least these:
+
+   | Variable | What to set |
+   |---|---|
+   | `POSTGRES_PASSWORD` | A strong random password. |
+   | `JWT_SECRET` | A random string of at least 32 characters. |
+   | `ADMIN_USERNAME` | The admin's username. |
+   | `ADMIN_PASSWORD` | A strong password (at least 8 characters, an uppercase letter and a number). |
+
+   Generate a secret with:
+
+   ```sh
+   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+   # or: openssl rand -hex 48
+   ```
+
+   Everything else is optional. → [Configuration](/recipes-vault/self-hosting/configuration/)
+
+2. **Build and start.**
+
+   ```sh
+   docker compose up --build -d
+   ```
+
+   The database schema is created or updated automatically on every start. The app listens on
+   port **3000**.
+
+3. **Put it behind your reverse proxy** and set `TRUST_PROXY`. →
+   [Behind a reverse proxy](/recipes-vault/self-hosting/reverse-proxy/)
+
+4. **Create the first invite** on `https://your-domain/admin`. →
+   [The admin panel](/recipes-vault/self-hosting/admin/)
+
+</Steps>
+
+<Aside type="caution">
+	Port 3000 is published on all interfaces by `docker-compose.yml`. If the reverse proxy runs on
+	the same machine, change the mapping to `"127.0.0.1:3000:3000"` so the app can only be reached
+	through the proxy.
+</Aside>
+
+## Data
+
+Two Docker volumes hold everything:
+
+| Volume | Contents |
+|---|---|
+| `pgdata` | The PostgreSQL database. |
+| `images` | Recipe photos (`/data/images` in the container). |
+
+Compose prefixes them with the project name, e.g. `recipevault_pgdata`. Back up both. →
+[Operations](/recipes-vault/self-hosting/operations/)
