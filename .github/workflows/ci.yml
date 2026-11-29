@@ -1,0 +1,106 @@
+# Lints, builds and tests the backend and the frontend, then builds the
+# Docker image and pushes it to the GitHub Container Registry
+# (docker.yml).
+#
+# The image is pushed only once both checks have passed. A push to the default
+# branch publishes :beta and :sha-<7>. A pull request builds the image as a
+# check and pushes nothing. release.yml calls this workflow on a release tag,
+# which publishes the version tags and :latest.
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - ".dockerignore"
+      - ".github/workflows/ci.yml"
+      - ".github/workflows/docker.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - ".dockerignore"
+      - ".github/workflows/ci.yml"
+      - ".github/workflows/docker.yml"
+  workflow_dispatch:
+  workflow_call:
+
+# A newer push to a pull request makes the older run pointless, so it is
+# cancelled. A default-branch run is never cancelled mid-push: :beta must not
+# be left pointing at an older image than the one a later run already pushed.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Generate the Prisma client
+        run: npx prisma generate
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      # Run without --if-present: a missing or misspelled "test" script must
+      # fail the run, not let it pass without running anything.
+      - name: Test
+        run: npm test
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test
+
+  docker:
+    name: Docker
+    needs: [backend, frontend]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker.yml

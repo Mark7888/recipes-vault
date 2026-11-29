@@ -2,11 +2,12 @@ import { Router } from 'express';
 import {
   getAiLanguages, getAiStatus, patchAiLanguage, postAiCapture, postAiChat, postAiRecipe, postAiRework,
 } from '../controllers/ai.controller.js';
-import { authMiddleware } from '../middleware/auth.middleware.js';
+import { requireUser } from '../middleware/auth.middleware.js';
 import { aiAccessMiddleware } from '../middleware/ai-access.middleware.js';
+import { aiRateLimiter } from '../middleware/rate-limit.middleware.js';
 
 const router = Router();
-router.use(authMiddleware);
+router.use(requireUser);
 
 // Status and the language preference are open to any signed-in user: the UI has
 // to explain why the assistant is missing, and the language is a setting you can
@@ -15,7 +16,11 @@ router.use(authMiddleware);
 router.get('/status', getAiStatus);
 router.get('/languages', getAiLanguages);
 router.patch('/language', patchAiLanguage);
+// The gate first, then the budget: a user without access is turned away before
+// they can spend anyone's allowance. Both are per user, so a request through an
+// API key is checked and counted exactly like one from the browser.
 router.use(aiAccessMiddleware);
+router.use(aiRateLimiter);
 router.post('/chat', postAiChat);
 router.post('/recipe', postAiRecipe);
 router.post('/capture', postAiCapture);

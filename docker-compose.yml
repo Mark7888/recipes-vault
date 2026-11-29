@@ -1,5 +1,8 @@
 services:
   app:
+    # The published image; RECIPEVAULT_TAG pins a version (latest, 1.2.3, 1.2,
+    # 1, beta). `docker compose up --build` builds it from this checkout instead.
+    image: ghcr.io/mark7888/recipes-vault:${RECIPEVAULT_TAG:-latest}
     build:
       context: .
       dockerfile: backend/Dockerfile
@@ -17,6 +20,7 @@ services:
       IMAGES_DIR: /data/images
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
       TRUST_PROXY: ${TRUST_PROXY:-}
+      API_RATE_LIMIT_PER_MINUTE: ${API_RATE_LIMIT_PER_MINUTE:-240}
       FETCH_TIMEOUT_MS: ${FETCH_TIMEOUT_MS:-10000}
       FETCH_MAX_BYTES: ${FETCH_MAX_BYTES:-10485760}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
