@@ -1,0 +1,8 @@
+{
+  // The build leaves tests out of dist/; this typechecks them, since Vitest
+  // itself only strips types.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true, "rootDir": "." },
+  "include": ["src/**/*", "vitest.config.ts", "vitest.setup.ts"],
+  "exclude": ["node_modules", "dist"]
+}

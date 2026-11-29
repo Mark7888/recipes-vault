@@ -39,16 +39,17 @@ Production: `docker compose pull && docker compose up -d` (or `up --build -d`
 from source); the container runs
 `prisma db push` on start, so schema changes apply automatically.
 
-There are no tests yet: `npm test` in `backend/` and `frontend/` is a placeholder
-that CI runs as is (no `--if-present`, so a broken `test` script fails CI).
-Replace it with the real runner when adding tests. Lint, both builds and
-`npm test` must pass before pushing.
+CI runs `npm test` as is (no `--if-present`, so a broken `test` script fails
+CI). Lint, both builds and `npm test` must pass before pushing.
 
 ## Tests
 
 Unit tests use Vitest in both packages and sit next to the module they cover
 (`foo.ts` → `foo.test.ts`). They run with no database, network or OpenRouter
 key: mock `lib/prisma.ts`, `axios` and `dns` where a module reaches them.
+`backend/vitest.setup.ts` sets dummy values for the required environment
+variables, since `config/env.ts` exits without them. The backend build excludes
+tests from `dist/`; `npm test` type-checks them with `tsconfig.test.json`.
 
 - **New or substantially changed modules get unit tests** for the logic that
   can actually go wrong: parsing, mapping, validation, security checks,

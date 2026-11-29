@@ -183,6 +183,20 @@ export async function addMember(collectionId: string, userId: string, role: Role
   return prisma.collectionMembership.create({ data: { collectionId, userId, role } });
 }
 
+/**
+ * The member routes are open to the Owner, and the Owner is a member like any
+ * other row — so without this, demoting or removing yourself would leave a
+ * collection with no owner at all, a state the transfer flow and the
+ * deleted-user cleanup are not written for.
+ */
+async function assertNotOwner(collectionId: string, userId: string, message: string): Promise<void> {
+  const membership = await prisma.collectionMembership.findUnique({
+    where: { collectionId_userId: { collectionId, userId } },
+    select: { role: true },
+  });
+  if (membership?.role === Role.OWNER) throw new Error(message);
+}
+
 export async function updateMemberRole(collectionId: string, userId: string, newRole: Role) {
   await assertNotDefaultCollection(collectionId, 'Everyone a recipe book is shared with is a Viewer');
   if (newRole === Role.OWNER) {
@@ -190,6 +204,7 @@ export async function updateMemberRole(collectionId: string, userId: string, new
     // never as a direct role assignment.
     throw new Error('Use the ownership transfer flow to grant OWNER');
   }
+  await assertNotOwner(collectionId, userId, "The Owner's role changes only through the ownership transfer flow");
   return prisma.collectionMembership.update({
     where: { collectionId_userId: { collectionId, userId } },
     data: { role: newRole },
@@ -197,6 +212,7 @@ export async function updateMemberRole(collectionId: string, userId: string, new
 }
 
 export async function removeMember(collectionId: string, userId: string) {
+  await assertNotOwner(collectionId, userId, 'The Owner cannot be removed — transfer ownership or delete the collection instead');
   return prisma.collectionMembership.delete({
     where: { collectionId_userId: { collectionId, userId } },
   });

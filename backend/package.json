@@ -9,9 +9,10 @@
     "db:migrate": "prisma migrate deploy",
     "db:generate": "prisma generate",
     "lint": "eslint src",
-    "test": "echo \"No tests yet\"",
+    "test": "tsc -p tsconfig.test.json && vitest run",
     "openapi": "tsx src/scripts/export-openapi.ts",
-    "openapi:check": "tsx src/scripts/export-openapi.ts --check"
+    "openapi:check": "tsx src/scripts/export-openapi.ts --check",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
@@ -42,7 +43,8 @@
     "prettier": "^3.9.6",
     "prisma": "^6.19.3",
     "tsx": "^4.23.12",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "deepmerge-ts": "^8.0.2"
