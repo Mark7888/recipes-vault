@@ -24,6 +24,7 @@ After changing `.env`, apply it with `docker compose up -d`.
 |---|---|---|
 | `PUBLIC_BASE_URL` | *(empty)* | The public address, e.g. `https://recipes.example.com`. Only needed for link previews when the reverse proxy doesn't forward `Host` and `X-Forwarded-Proto`. |
 | `TRUST_PROXY` | *(empty)* | How many reverse proxies to trust for the client IP: `1`, `true`, a hop count, or a comma-separated list of proxy IPs/subnets. → [Behind a reverse proxy](/recipes-vault/self-hosting/reverse-proxy/) |
+| `API_RATE_LIMIT_PER_MINUTE` | `240` | Requests per minute per account, on top of the broad per-IP ceiling. A signed-in user's browser and all of their API keys draw on this one budget. |
 | `PORT` | `3000` | Port inside the container. |
 | `IMAGES_DIR` | `/data/images` | Where photos are stored inside the container. |
 | `DATABASE_URL` | *(set by Compose)* | PostgreSQL connection string. Set it yourself only when running outside Docker Compose. |
