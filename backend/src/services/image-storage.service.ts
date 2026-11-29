@@ -45,7 +45,14 @@ export async function saveImageRecord(recipeId: string, filePath: string, isCove
 export async function reorderImages(recipeId: string, imageIds: string[]) {
   const images = await prisma.image.findMany({ where: { recipeId }, select: { id: true } });
   const existingIds = new Set(images.map((i) => i.id));
-  if (imageIds.length !== existingIds.size || !imageIds.every((id) => existingIds.has(id))) {
+  const requested = new Set(imageIds);
+  // The same id twice would pass a length check while leaving another image
+  // out of the new order.
+  if (
+    requested.size !== imageIds.length ||
+    requested.size !== existingIds.size ||
+    !imageIds.every((id) => existingIds.has(id))
+  ) {
     throw new Error('imageIds must match the recipe\'s current image set');
   }
   await prisma.$transaction(
@@ -63,7 +70,9 @@ export async function downloadAndSaveImage(imageUrl: string, recipeId: string): 
       maxContentLength: 8 * 1024 * 1024,
     });
     const buffer = Buffer.from(response.data);
-    return saveImage(buffer, recipeId, 'image.jpg');
+    // Awaited here, inside the try: a download that turns out not to be an
+    // image must come back as null like any other failed one, not throw.
+    return await saveImage(buffer, recipeId, 'image.jpg');
   } catch {
     return null;
   }

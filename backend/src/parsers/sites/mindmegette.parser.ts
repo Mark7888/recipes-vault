@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio';
 import type { Parser } from '../types.js';
-import type { ParsedRecipe, Ingredient, Instruction } from '../../types/index.js';
+import type { ParsedRecipe, Ingredient, IngredientEntry } from '../../types/index.js';
+import { jsonLdInstructions } from '../helpers.js';
 
 function parseDuration(iso: string | undefined): number | undefined {
   if (!iso) return undefined;
@@ -56,7 +57,8 @@ const parser: Parser = {
     const jsonLd = extractRecipeFromJsonLd($);
 
     const title =
-      (jsonLd['name'] as string | undefined)?.trim() ||
+      // The JSON-LD name carries the site's own suffix ("… | Mindmegette.hu").
+      (jsonLd['name'] as string | undefined)?.replace(/\s*\|\s*Mindmegette(\.hu)?\s*$/i, '').trim() ||
       $('h1').first().text().trim() ||
       'Untitled Recipe';
 
@@ -81,16 +83,37 @@ const parser: Parser = {
         ? [rawImage]
         : [];
 
-    const raw = jsonLd['recipeIngredient'] as string[] | undefined;
-    const ingredients: Ingredient[] = (raw ?? []).map(parseIngredientString);
+    // Ingredients from the rendered list, which groups them ("A tésztához:",
+    // "A töltelékhez:") where the JSON-LD has one flat list. A row is the
+    // amount (<strong>), the unit (<span>), the ingredient (a link) and a note
+    // (<small>); a row without an amount has a qualifier ("kevés") in the span.
+    const ingredients: IngredientEntry[] = [];
+    $('.ingredients-wrapper').first().find('.ingredients-group, .ingredients-meta').each((_, el) => {
+      const $el = $(el);
+      const text = (sel: string) => $el.children(sel).first().text().replace(/\s+/g, ' ').trim();
+      if ($el.hasClass('ingredients-group')) {
+        const title = $el.text().replace(/\s+/g, ' ').trim().replace(/:$/, '').trim();
+        if (title) ingredients.push({ type: 'section', title });
+        return;
+      }
+      const baseName = text('a') || text('.ingredients-name');
+      if (!baseName) return;
+      const amount = text('strong');
+      const span = text('span');
+      const note = text('small').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')');
+      const name = [amount ? '' : span, baseName, note].filter(Boolean).join(' ');
+      ingredients.push({ amount, unit: amount ? span : '', name });
+    });
+    if (!ingredients.some((e) => !('type' in e))) {
+      const raw = jsonLd['recipeIngredient'] as string[] | undefined;
+      ingredients.splice(0, ingredients.length, ...(raw ?? []).map(parseIngredientString));
+    }
 
-    const rawInstructions = jsonLd['recipeInstructions'] as
-      | Array<string | { text: string }>
-      | undefined;
-    const instructions: Instruction[] = (rawInstructions ?? [])
-      .map((item) => (typeof item === 'string' ? item : item.text))
-      .filter(Boolean)
-      .map((text, i) => ({ step: i + 1, text: text.trim() }));
+    // Steps come as HowToSteps or, on older recipes, as one block of text that
+    // opens with an "Elkészítés:" label.
+    const instructions = jsonLdInstructions(jsonLd['recipeInstructions']).map((entry) =>
+      'text' in entry ? { ...entry, text: entry.text.replace(/^Elkészítése?:\s*/i, '') } : entry,
+    );
 
     // Tags appear twice (mobile + desktop widget), so dedupe by name. Top-level
     // /receptkategoria/<category> links are generic section names ("alkalom",

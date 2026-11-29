@@ -211,12 +211,26 @@ function metaTags(preview: LinkPreview): string {
     .join('\n');
 }
 
+/**
+ * Bakes the preview into the SPA shell. The shell is our own build output, so
+ * plain string positions are enough to find its <title> and </head>, and they
+ * keep the recipe's text out of String.replace, where "$&", "$`" and "$'"
+ * would be read as replacement patterns.
+ */
 export function injectPreview(html: string, preview: LinkPreview): string {
-  const withTitle = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(preview.title)}</title>`);
-  const closingHead = /[ \t]*<\/head>/i;
-  return closingHead.test(withTitle)
-    ? withTitle.replace(closingHead, `${metaTags(preview)}\n  </head>`)
-    : `${metaTags(preview)}\n${withTitle}`;
+  let out = html;
+  const titleStart = out.toLowerCase().indexOf('<title>');
+  const titleEnd = titleStart === -1 ? -1 : out.toLowerCase().indexOf('</title>', titleStart);
+  if (titleEnd !== -1) {
+    out = `${out.slice(0, titleStart)}<title>${escapeHtml(preview.title)}</title>${out.slice(titleEnd + '</title>'.length)}`;
+  }
+
+  let headEnd = out.toLowerCase().indexOf('</head>');
+  if (headEnd === -1) return `${metaTags(preview)}\n${out}`;
+  // The tags take the place of the indentation in front of </head>.
+  while (headEnd > 0 && (out[headEnd - 1] === ' ' || out[headEnd - 1] === '\t')) headEnd--;
+  const rest = out.slice(headEnd).replace(/^[ \t]*/, '');
+  return `${out.slice(0, headEnd)}${metaTags(preview)}\n  ${rest}`;
 }
 
 // The built shell never changes while the process runs, so it is read once.

@@ -17,15 +17,29 @@ export interface ShoppingHistoryItem {
   recipeTitle: string | null;
 }
 
-// Parses "2", "1.5", "1,5", "1/2" and "1 1/2"; null for anything else
-// (e.g. "a pinch"), which addAmounts then keeps as text.
+const VULGAR_FRACTIONS: Record<string, number> = {
+  '¼': 0.25, '½': 0.5, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125, '⅜': 0.375, '⅝': 0.625, '⅞': 0.875,
+};
+
+// Hungarian amounts written as words; the site parsers keep them as the amount.
+const WORD_AMOUNTS: Record<string, number> = { 'negyed': 0.25, 'fél': 0.5, 'háromnegyed': 0.75, 'másfél': 1.5 };
+
+// Parses "2", "1.5", "1,5", "1/2", "1 1/2", "½", "1½" and the Hungarian
+// word amounts ("fél"); null for anything else (e.g. "a pinch"), which is
+// kept as text.
 function parseAmount(raw: string): number | null {
   const s = raw.trim().replace(',', '.');
   if (!s) return null;
-  let m = /^(\d+)\s+(\d+)\/(\d+)$/.exec(s);
-  if (m) return Number(m[1]) + Number(m[2]) / Number(m[3]);
+  const word = WORD_AMOUNTS[s.toLowerCase()];
+  if (word !== undefined) return word;
+  // A whole number with a vulgar fraction: "½", "1½", "1 ½".
+  let m = /^(?:(\d+)\s*)?([¼½¾⅓⅔⅛⅜⅝⅞])$/.exec(s);
+  if (m) return Number(m[1] ?? 0) + VULGAR_FRACTIONS[m[2]];
+  // A zero denominator is a typo, not Infinity: kept as text, like "a pinch".
+  m = /^(\d+)\s+(\d+)\/(\d+)$/.exec(s);
+  if (m) return Number(m[3]) === 0 ? null : Number(m[1]) + Number(m[2]) / Number(m[3]);
   m = /^(\d+)\/(\d+)$/.exec(s);
-  if (m) return Number(m[1]) / Number(m[2]);
+  if (m) return Number(m[2]) === 0 ? null : Number(m[1]) / Number(m[2]);
   if (/^\d+(?:\.\d+)?$/.test(s)) return Number(s);
   return null;
 }

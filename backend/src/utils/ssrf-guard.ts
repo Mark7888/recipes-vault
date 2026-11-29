@@ -27,6 +27,7 @@ blockList.addAddress('::', 'ipv6');
 blockList.addAddress('::1', 'ipv6');
 blockList.addSubnet('fc00::', 7, 'ipv6'); // unique local
 blockList.addSubnet('fe80::', 10, 'ipv6'); // link-local
+blockList.addSubnet('fec0::', 10, 'ipv6'); // site-local: deprecated, but still routed internally on some networks
 blockList.addSubnet('ff00::', 8, 'ipv6'); // multicast
 blockList.addSubnet('2001:db8::', 32, 'ipv6'); // documentation
 

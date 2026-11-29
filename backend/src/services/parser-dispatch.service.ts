@@ -7,7 +7,8 @@ import type { ParsedRecipe } from '../types/index.js';
 
 function extractFallbackContent(html: string, url: string): ParsedRecipe {
   const $ = cheerio.load(html);
-  const title = $('title').text().trim() || $('h1').first().text().trim() || 'Untitled Recipe';
+  // .first(): inline SVG icons carry <title> elements of their own.
+  const title = $('title').first().text().trim() || $('h1').first().text().trim() || 'Untitled Recipe';
 
   // Extract up to 15 largest qualifying images
   const imageUrls: string[] = [];
@@ -19,7 +20,7 @@ function extractFallbackContent(html: string, url: string): ParsedRecipe {
     if (src && (width === 0 || width >= 100) && (height === 0 || height >= 100)) {
       try {
         const absoluteUrl = new URL(src, url).toString();
-        imageUrls.push(absoluteUrl);
+        if (!imageUrls.includes(absoluteUrl)) imageUrls.push(absoluteUrl);
       } catch {
         // skip invalid URLs
       }
@@ -78,11 +79,15 @@ export async function fetchPage(rawUrl: string): Promise<FetchedPage> {
 export async function parseHtml(html: string, url: string): Promise<ParsedRecipe> {
   const domain = new URL(url).hostname.replace(/^www\./, '');
 
-  // Try site-specific parser first
+  // Try site-specific parser first. One that finds no ingredients and no steps
+  // has usually been outrun by a redesign of its site, so it does not get the
+  // last word: the page's JSON-LD may still hold the recipe.
   const siteParser = getParser(domain);
+  let siteResult: ParsedRecipe | null = null;
   if (siteParser) {
     try {
-      return await siteParser.parse(html, url);
+      siteResult = await siteParser.parse(html, url);
+      if (siteResult.ingredients.length > 0 || siteResult.instructions.length > 0) return siteResult;
     } catch {
       // fall through to JSON-LD
     }
@@ -92,8 +97,8 @@ export async function parseHtml(html: string, url: string): Promise<ParsedRecipe
   const jsonLdResult = extractRecipeFromJsonLd(html, url);
   if (jsonLdResult) return jsonLdResult;
 
-  // Fallback
-  return extractFallbackContent(html, url);
+  // A site parser's title and images still beat the generic fallback's.
+  return siteResult ?? extractFallbackContent(html, url);
 }
 
 export async function captureUrl(rawUrl: string): Promise<ParsedRecipe> {

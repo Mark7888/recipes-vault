@@ -22,7 +22,7 @@ export function SettingsPanel() {
   const validate = () => {
     if (!currentPassword) return 'Current password is required';
     if (newPassword && newPassword.length < 8) return 'New password must be at least 8 characters';
-    if (newPassword && !/[A-Z]/.test(newPassword)) return 'New password must contain at least one uppercase letter';
+    if (newPassword && !/\p{Lu}/u.test(newPassword)) return 'New password must contain at least one uppercase letter';
     if (newPassword && !/[0-9]/.test(newPassword)) return 'New password must contain at least one number';
     if (newPassword && newPassword !== confirmPassword) return 'Passwords do not match';
     if (!username && !newPassword) return 'Please change at least username or password';

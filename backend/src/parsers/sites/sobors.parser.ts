@@ -1,69 +1,79 @@
 import * as cheerio from 'cheerio';
 import type { Parser } from '../types.js';
-import type { ParsedRecipe, Ingredient, Instruction } from '../../types/index.js';
+import type { ParsedRecipe, IngredientEntry, InstructionEntry } from '../../types/index.js';
+import { findJsonLdRecipe, jsonLdImages, jsonLdTags, parseDuration, parseServings } from '../helpers.js';
 
+/**
+ * Sóbors renders the recipe card in HTML with amount, unit and name already in
+ * separate spans, and its JSON-LD crams every step into one HowToStep — so the
+ * ingredients and steps come from the page, and the rest from the JSON-LD.
+ */
 const parser: Parser = {
   domain: 'sobors.hu',
   async parse(html: string, url: string): Promise<ParsedRecipe> {
     const $ = cheerio.load(html);
+    const jsonLd = findJsonLdRecipe($) ?? {};
 
     const title =
-      $('h3.recept_nev').first().text().trim() ||
+      $('.recipe-title').first().text().trim() ||
+      (typeof jsonLd.name === 'string' ? jsonLd.name.trim() : '') ||
       $('h1').first().text().trim() ||
       'Untitled Recipe';
 
-    // Amount/unit/name are already split by the site into dedicated spans.
-    const ingredients: Ingredient[] = [];
-    $('.hozzavalok-container li').each((_, li) => {
-      const $li = $(li);
-      const name = $li.find('.hozzavalo').first().text().trim();
+    // A recipe in parts has one list per part, each after a "Fehér piskóta:"
+    // sub-title, which becomes a section.
+    const ingredients: IngredientEntry[] = [];
+    $('.recipe-container').find('p.sub-title, .ingredient-row .ingredient-data').each((_, el) => {
+      const $el = $(el);
+      if ($el.is('p.sub-title')) {
+        const title = $el.text().replace(/\s+/g, ' ').trim().replace(/:$/, '').trim();
+        if (title) ingredients.push({ type: 'section', title });
+        return;
+      }
+      const name = ($el.attr('data-raw-name') ?? $el.find('.display-name').text()).trim();
       if (!name) return;
-      const amount = $li.find('.mennyiseg').first().text().trim();
-      const unit = $li.find('.mertekegyseg').first().text().trim();
+      const amount = ($el.attr('data-raw-qty') ?? $el.find('.display-qty').text()).trim();
+      const unit = ($el.attr('data-raw-unit') ?? $el.find('.display-unit').text()).trim();
       ingredients.push({ amount, unit, name });
     });
 
-    const instructions: Instruction[] = $('.recept_leiras p')
-      .map((_, p) => $(p).text().trim())
-      .get()
-      .filter(Boolean)
-      .map((text, i) => ({ step: i + 1, text }));
-
-    // "Előkészítési idő" (prep time) and "Elkészítési idő" (cook time) are separate rows.
-    let prepTime: number | undefined;
-    let cookTime: number | undefined;
-    $('.article-meta-item').each((_, li) => {
-      const label = $(li).text();
-      const minutesMatch = $(li).find('b').text().match(/\d+/);
-      const minutes = minutesMatch ? parseInt(minutesMatch[0], 10) : undefined;
-      if (/Előkészítési/.test(label)) prepTime = minutes;
-      else if (/Elkészítési/.test(label)) cookTime = minutes;
+    // One step per paragraph. A paragraph that is nothing but bold text
+    // ("Fehér piskóta:") heads the steps after it; bold words inside a
+    // sentence are just emphasis.
+    const instructions: InstructionEntry[] = [];
+    let step = 0;
+    $('.recipe-preparation p').each((_, p) => {
+      const $p = $(p);
+      const text = $p.text().replace(/\s+/g, ' ').trim();
+      // The block opens with an "Elkészítés:" label that is not a step.
+      if (!text || /^Elkészítés(e)?:?$/i.test(text)) return;
+      const bold = $p.children('b, strong');
+      const allBold = bold.length > 0 && bold.text().replace(/\s+/g, ' ').trim() === text;
+      if (allBold) instructions.push({ type: 'section', title: text.replace(/:$/, '').trim() });
+      else instructions.push({ step: ++step, text });
     });
 
-    const notes = $('h2.lead').first().text().trim() || undefined;
+    const description = typeof jsonLd.description === 'string' ? jsonLd.description.trim() : '';
 
-    const imageUrls: string[] = [];
-    const coverImage = $('.receptfoto img').first().attr('src');
-    if (coverImage) imageUrls.push(coverImage);
-
-    // Only "-light" tags are real content tags; the site's own category link
-    // ("Receptek") shares the list but uses a plain "cimke-rovat" class.
-    const tags: string[] = [];
-    $('.cikk-cimkek-list a.cimke-rovat-light').each((_, a) => {
-      const name = $(a).text().trim().toLowerCase();
-      if (name && !tags.includes(name)) tags.push(name);
-    });
+    // The JSON-LD lists the same photo in several crops; one copy is enough.
+    const imageUrls = jsonLdImages(jsonLd.image).slice(0, 1);
+    if (imageUrls.length === 0) {
+      const src = $('.recipe-header img').first().attr('src');
+      if (src) imageUrls.push(new URL(src, url).toString());
+    }
 
     return {
       title,
       sourceUrl: url,
       ingredients,
       instructions,
-      prepTime,
-      cookTime,
-      notes,
+      prepTime: parseDuration(jsonLd.prepTime),
+      cookTime: parseDuration(jsonLd.cookTime),
+      servings: parseServings(jsonLd.recipeYield),
+      notes: description || undefined,
       imageUrls,
-      tags,
+      // The page's tag links include site-wide ones; the keywords are the recipe's own.
+      tags: jsonLdTags(jsonLd.keywords),
       isFallback: false,
     };
   },

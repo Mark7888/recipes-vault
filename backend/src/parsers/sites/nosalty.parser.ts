@@ -1,6 +1,6 @@
 import * as cheerio from 'cheerio';
 import type { Parser } from '../types.js';
-import type { ParsedRecipe, Ingredient, Instruction } from '../../types/index.js';
+import type { ParsedRecipe, Ingredient, IngredientEntry, InstructionEntry } from '../../types/index.js';
 
 function parseDuration(iso: string | undefined): number | undefined {
   if (!iso) return undefined;
@@ -60,37 +60,72 @@ const parser: Parser = {
         : undefined;
 
     const rawImages = jsonLd['image'] as Array<{ url: string } | string> | undefined;
-    const imageUrls = (rawImages ?? [])
-      .map((img) => (typeof img === 'string' ? img : img.url))
-      .filter(Boolean);
+    // The same photo comes in several crops that differ only in the query
+    // string; downloading each would give the recipe three copies of it.
+    const imageUrls: string[] = [];
+    const seenImages = new Set<string>();
+    for (const img of rawImages ?? []) {
+      const src = typeof img === 'string' ? img : img?.url;
+      if (!src) continue;
+      const key = src.split('?')[0];
+      if (seenImages.has(key)) continue;
+      seenImages.add(key);
+      imageUrls.push(src);
+    }
 
-    // Ingredients from HTML — only select from lists with the "-nutrition" class
-    // to avoid picking up unrelated list items (e.g. "Friss receptek" at page bottom)
-    const ingredients: Ingredient[] = [];
-    $('ul[class~="-nutrition"] li.m-list__item').each((_, li) => {
-      const $li = $(li);
-      const name = $li.find('a').first().text().trim();
-      if (!name) return;
-      const amountUnitRaw = $li.find('span').first().text().trim();
-      const parts = amountUnitRaw.split(/\s+/);
-      const [amount, fusedUnit] = splitAmountUnit(parts[0] ?? '');
-      const unit = fusedUnit || parts.slice(1).join(' ');
-      ingredients.push({ amount, unit, name });
+    // Ingredients from the recipe's own lists. The page reuses the same
+    // "-nutrition" list markup for its per-portion and per-100 g nutrition
+    // tables, so only lists inside the ingredients block count. A recipe in
+    // parts has one list per part, each after an "A tésztához"-style heading.
+    // In a row, the text before the ingredient link is its amount ("1 kg") and
+    // the text after it a note ("ízlés szerint", "(vagy apróbb burgonya)").
+    const ingredients: IngredientEntry[] = [];
+    $('.p-recipe__ingredients').first().find('h3.m-list__title, ul[class~="-nutrition"]').each((_, el) => {
+      if (el.tagName === 'h3') {
+        const title = $(el).text().replace(/\s+/g, ' ').trim();
+        if (title) ingredients.push({ type: 'section', title });
+        return;
+      }
+      $(el).find('li.m-list__item').each((_, li) => {
+        const $li = $(li);
+        const $link = $li.find('a').first();
+        const baseName = $link.text().trim();
+        if (!baseName) return;
+        const before = $link.prevAll('span').toArray().reverse().map((e) => $(e).text().trim()).join(' ').trim();
+        const after = $link.nextAll('span').toArray().map((e) => $(e).text().trim()).filter(Boolean).join(' ');
+        const parts = before.split(/\s+/).filter(Boolean);
+        const [amount, fusedUnit] = splitAmountUnit(parts[0] ?? '');
+        const unit = amount ? fusedUnit || parts.slice(1).join(' ') : '';
+        // Text before the link that is not an amount ("kevés") belongs to the name.
+        const name = [amount ? '' : before, baseName, after].filter(Boolean).join(' ');
+        ingredients.push({ amount, unit, name });
+      });
     });
 
     // Fall back to JSON-LD strings if HTML yielded nothing
-    if (ingredients.length === 0) {
+    if (!ingredients.some((e) => !('type' in e))) {
       const raw = jsonLd['recipeIngredient'] as string[] | undefined;
-      ingredients.push(...parseIngredientsFromJsonLd(raw ?? []));
+      ingredients.splice(0, ingredients.length, ...parseIngredientsFromJsonLd(raw ?? []));
     }
 
-    const rawInstructions = jsonLd['recipeInstructions'] as
-      | Array<string | { text: string }>
-      | undefined;
-    const instructions: Instruction[] = (rawInstructions ?? [])
-      .map((item) => (typeof item === 'string' ? item : item.text))
-      .filter(Boolean)
-      .map((text, i) => ({ step: i + 1, text: text.trim() }));
+    // Steps from the page, which groups them under the same part headings as
+    // the ingredients; the JSON-LD has only the flat list, the fallback.
+    const instructions: InstructionEntry[] = [];
+    let step = 0;
+    $('.p-recipe__directions').first().find('h4.m-list__title, li.m-list__item').each((_, el) => {
+      const text = $(el).text().replace(/\s+/g, ' ').trim();
+      if (!text) return;
+      if (el.tagName === 'h4') instructions.push({ type: 'section', title: text });
+      else instructions.push({ step: ++step, text });
+    });
+    if (step === 0) {
+      instructions.length = 0;
+      const rawInstructions = jsonLd['recipeInstructions'] as Array<string | { text: string }> | undefined;
+      (rawInstructions ?? [])
+        .map((item) => (typeof item === 'string' ? item : item.text))
+        .filter(Boolean)
+        .forEach((text) => instructions.push({ step: ++step, text: text.trim() }));
+    }
 
     // Tags: only the recipe's own attribute list — other m-tags lists on the
     // page (popular/site-wide tag clouds) are identical on every recipe page

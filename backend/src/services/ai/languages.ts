@@ -92,6 +92,13 @@ export function getLanguageName(code: string): string {
 }
 
 /**
+ * Primary subtags browsers send for a language listed above under another
+ * code: Norwegian Bokmål and Nynorsk, the three-letter Filipino code, and the
+ * deprecated codes for Hebrew and Indonesian that older systems still use.
+ */
+const ALIASES: Record<string, string> = { nb: 'no', nn: 'no', fil: 'tl', iw: 'he', in: 'id' };
+
+/**
  * Maps a browser language tag onto one of the codes above — "de-AT" to German,
  * "zh-TW" to Traditional Chinese — or null when nothing here matches.
  */
@@ -105,13 +112,15 @@ export function resolveLanguageTag(tag: string): string | null {
   const [primary, ...rest] = cleaned.split('-');
 
   // Chinese is written in two scripts, and which one a tag means is carried by
-  // its script or its region rather than by the primary subtag.
+  // its script or, failing that, its region rather than by the primary subtag.
+  // An explicit script wins: zh-Hans-TW is Simplified Chinese read in Taiwan.
   if (primary === 'zh') {
+    if (rest.includes('hans')) return 'zh';
     const traditional = rest.some((part) => ['hant', 'tw', 'hk', 'mo'].includes(part));
     return traditional ? 'zh-Hant' : 'zh';
   }
 
-  return BY_CODE.get(primary)?.code ?? null;
+  return BY_CODE.get(ALIASES[primary] ?? primary)?.code ?? null;
 }
 
 /**
