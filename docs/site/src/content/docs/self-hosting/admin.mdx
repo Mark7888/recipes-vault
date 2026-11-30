@@ -1,6 +1,6 @@
 ---
 title: The admin panel
-description: Invite links, password resets, users and AI access.
+description: Invite links, password resets, users, AI access and the AI model.
 ---
 
 import { Image } from 'astro:assets';
@@ -11,7 +11,7 @@ The admin panel is at `/admin`. Sign in with `ADMIN_USERNAME` and `ADMIN_PASSWOR
 The admin has no account in the app and cannot see anyone's recipes — the panel only manages
 access.
 
-<Image src={admin} alt="The Admin Panel: invite links with their status, users with Enable AI, Generate Reset Link and Delete buttons, and password reset links" class="screenshot" />
+<Image src={admin} alt="The Admin Panel: invite links with their status, users with Enable AI, Generate Reset Link and Delete buttons, the AI model picker, and password reset links" class="screenshot" />
 
 ## Invite links
 
@@ -41,6 +41,27 @@ Each link registers one account. The list shows which are **Active**, **Used** (
 	collections shared with others are handed to another member, recipes in any collection stay, and
 	a recipe book someone follows stays readable. This cannot be undone.
 </Aside>
+
+## AI model
+
+**AI model** chooses which OpenRouter model the assistant runs on. The dropdowns list every model
+in [OpenRouter's catalogue](https://openrouter.ai/models) that matches `OPENROUTER_MODELS` (by
+default, the Gemini Flash models), newest first,
+with their price per million input / output tokens; with `OPENROUTER_MODELS` set empty, only
+`OPENROUTER_MODEL` is offered. See
+[Set up the AI assistant](/recipes-vault/self-hosting/ai/#1-configure-the-model).
+
+- By default one model does everything. Only models with image input and structured output are
+  offered, since the chat takes screenshots and captures come back as structured recipes.
+- **Advanced: a model per task** picks separately for the **Chat**, **Save chat as recipe**,
+  **Capture with AI** and **Rework recipe**. Each dropdown lists only models that can do that task.
+  For example, a model without image input can still capture and rework.
+- **Default** means `OPENROUTER_MODEL`. **Save** applies to the next request, with no restart.
+- **Refresh list** fetches OpenRouter's list now rather than waiting for the hourly refresh.
+
+If a picked model fails on a request, OpenRouter retries it on the default. If it disappears from
+OpenRouter, or the patterns stop matching it, the default answers instead and the panel marks the
+pick as no longer on offer until you choose another.
 
 ## From the command line
 

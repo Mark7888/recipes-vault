@@ -2,11 +2,14 @@ import axios, { AxiosError } from 'axios';
 import { env } from '../../config/env.js';
 import { logger } from '../../lib/logger.js';
 import { AiError, aiErrors } from './ai-errors.js';
+import type { AiTask } from './model-catalog.service.js';
+import { resolveModel } from './model-settings.service.js';
 
 /**
  * Thin OpenRouter (OpenAI-compatible) chat-completions client. Nothing above
- * this file knows which provider is in use — swapping models is an env change,
- * and swapping providers means reimplementing only this module.
+ * this file knows which provider is in use — which model answers is the admin's
+ * pick per task (model-settings.service.ts), and swapping providers means
+ * reimplementing only this module.
  */
 
 export type ChatRole = 'user' | 'assistant';
@@ -29,6 +32,8 @@ interface ProviderMessage {
 }
 
 interface CompletionRequest {
+  /** Which job this is, which decides the model it runs on. */
+  task: AiTask;
   system: string;
   messages: ChatMessage[];
   /** OpenAI-style `response_format`, for structured output. */
@@ -72,10 +77,6 @@ interface ProviderResponse {
 
 export function isAiConfigured(): boolean {
   return !!env.OPENROUTER_API_KEY;
-}
-
-export function getAiModel(): string {
-  return env.OPENROUTER_MODEL;
 }
 
 function toProviderMessages(system: string, messages: ChatMessage[]): ProviderMessage[] {
@@ -165,8 +166,12 @@ export async function requestCompletion(request: CompletionRequest): Promise<Com
   const apiKey = env.OPENROUTER_API_KEY;
   if (!apiKey) throw aiErrors.notConfigured();
 
+  const model = await resolveModel(request.task);
   const body = {
-    model: env.OPENROUTER_MODEL,
+    model,
+    // OpenRouter tries the next model when the first is down, rate-limited or
+    // refuses, so a picked model that fails still gets an answer from the default.
+    ...(model !== env.OPENROUTER_MODEL && { models: [model, env.OPENROUTER_MODEL] }),
     messages: toProviderMessages(request.system, request.messages),
     max_tokens: request.maxTokens ?? env.AI_MAX_OUTPUT_TOKENS,
     temperature: request.temperature ?? 0.7,
@@ -212,23 +217,23 @@ export async function requestCompletion(request: CompletionRequest): Promise<Com
   // Log lines name the model the provider reports, not OPENROUTER_MODEL: no
   // value from the environment goes into the log, since among them are
   // secrets. (It also shows which model really answered.)
-  const model = data.model;
+  const answeredBy = data.model;
 
   // A 200 can still carry a provider-side failure.
   if (data.error) {
     const status = typeof data.error.code === 'number' ? data.error.code : undefined;
-    logger.error({ status, message: data.error.message, model }, 'AI provider error in 200 body');
+    logger.error({ status, message: data.error.message, model: answeredBy }, 'AI provider error in 200 body');
     throw mapProviderError(status, data.error.message);
   }
 
   const choice = data.choices?.[0];
   if (!choice) {
-    logger.error({ model }, 'AI response contained no choices');
+    logger.error({ model: answeredBy }, 'AI response contained no choices');
     throw aiErrors.badResponse('no choices in response');
   }
   if (choice.error) {
     const status = typeof choice.error.code === 'number' ? choice.error.code : undefined;
-    logger.error({ status, message: choice.error.message, model }, 'AI provider error in choice');
+    logger.error({ status, message: choice.error.message, model: answeredBy }, 'AI provider error in choice');
     throw mapProviderError(status, choice.error.message);
   }
 
@@ -241,7 +246,7 @@ export async function requestCompletion(request: CompletionRequest): Promise<Com
 
   const finishReason = choice.finish_reason ?? choice.native_finish_reason ?? null;
   if (finishReason === 'content_filter') {
-    logger.warn({ model }, 'AI provider filtered the reply');
+    logger.warn({ model: answeredBy }, 'AI provider filtered the reply');
     throw aiErrors.contentFiltered('finish_reason=content_filter');
   }
 
@@ -252,7 +257,7 @@ export async function requestCompletion(request: CompletionRequest): Promise<Com
     // can use all of it before a single token of answer comes out — which is
     // why the token counts are worth having here.
     logger.warn(
-      { model, usage, answerChars: content.length },
+      { model: answeredBy, usage, answerChars: content.length },
       'AI reply hit the output token limit; raise AI_MAX_OUTPUT_TOKENS or lower AI_REASONING_EFFORT'
     );
   }
@@ -260,7 +265,7 @@ export async function requestCompletion(request: CompletionRequest): Promise<Com
     // An empty body with finish_reason=length means the output budget was spent
     // before a single token of answer made it out.
     if (finishReason === 'length') throw aiErrors.truncated();
-    logger.error({ finishReason, usage, model }, 'AI returned an empty message');
+    logger.error({ finishReason, usage, model: answeredBy }, 'AI returned an empty message');
     throw aiErrors.badResponse('empty message content');
   }
 

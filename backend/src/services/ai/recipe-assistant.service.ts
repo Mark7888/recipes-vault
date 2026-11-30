@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { logger } from '../../lib/logger.js';
 import { aiErrors } from './ai-errors.js';
 import { requestCompletion, type ChatMessage } from './openrouter.service.js';
+import type { AiTask } from './model-catalog.service.js';
 import { getLanguageName } from './languages.js';
 import { isSection, renumberSteps } from '../../utils/sections.js';
 import type { IngredientEntry, InstructionEntry } from '../../types/index.js';
@@ -292,6 +293,7 @@ function dropEmptySections<T extends IngredientEntry | InstructionEntry>(entries
 /** One assistant turn in the chat. */
 export async function continueChat(messages: ChatMessage[], language: string): Promise<{ content: string; truncated: boolean }> {
   const result = await requestCompletion({
+    task: 'chat',
     system: CHAT_SYSTEM_PROMPT + languageBlock(language, 'your replies, and any recipe in them,', [
       '- If the user writes to you in another language, answer in the language they used.',
     ]),
@@ -307,8 +309,9 @@ export async function continueChat(messages: ChatMessage[], language: string): P
  * differs between the chat and the web-page flow is only the system prompt and
  * the material handed over.
  */
-async function runExtraction(system: string, messages: ChatMessage[]): Promise<ExtractedRecipe> {
+async function runExtraction(task: AiTask, system: string, messages: ChatMessage[]): Promise<ExtractedRecipe> {
   const result = await requestCompletion({
+    task,
     system,
     messages,
     responseFormat: RECIPE_RESPONSE_FORMAT as unknown as Record<string, unknown>,
@@ -403,7 +406,7 @@ export async function extractRecipe(messages: ChatMessage[], language: string): 
   const system = EXTRACTION_SYSTEM_PROMPT + languageBlock(language, 'the recipe', [
     '- If the conversation itself ran in another language, keep the recipe in that one.',
   ]);
-  return runExtraction(system, [
+  return runExtraction('recipe', system, [
     ...messages,
     {
       role: 'user',
@@ -461,7 +464,7 @@ export async function extractRecipeFromPage(page: PageSource, instruction: strin
     '  ingredient names, the steps, the section headings, the notes and the tags.',
     '- Amounts and units stay as the page prints them, and brand names stay as they are.',
   ]);
-  return runExtraction(system, [{ role: 'user', content }]);
+  return runExtraction('capture', system, [{ role: 'user', content }]);
 }
 
 /** A saved recipe, in the shape the rework pass needs to describe it. */
@@ -519,5 +522,5 @@ export async function reworkRecipe(recipe: RecipeSource, instruction: string, la
     '- Translating is part of the job when the recipe is written in another language:',
     '  the title, the ingredients, the steps, the headings, the notes and the tags.',
   ]);
-  return runExtraction(system, [{ role: 'user', content }]);
+  return runExtraction('rework', system, [{ role: 'user', content }]);
 }

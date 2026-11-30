@@ -18,8 +18,18 @@ OPENROUTER_API_KEY=sk-or-…
 OPENROUTER_MODEL=google/gemini-3.1-flash-lite
 ```
 
-Apply it with `docker compose up -d`. Swapping models later is the same: change the variable,
-restart — no code change. The other knobs (timeouts, output budget, rate limit, how much of a page
+Apply it with `docker compose up -d`. To switch models without a restart, pick one in the
+[admin panel](/recipes-vault/self-hosting/admin/#ai-model). It offers the models matching
+`OPENROUTER_MODELS`, which by default are Google's Gemini Flash models:
+
+```sh
+# globs over OpenRouter model ids; a leading ! excludes; empty offers only OPENROUTER_MODEL
+OPENROUTER_MODELS=google/gemini-*-flash*,!*:free
+```
+
+The patterns are matched against OpenRouter's live model list, refreshed hourly, so a newly
+released model that matches shows up in the panel by itself. `OPENROUTER_MODEL` stays the default
+and the fallback. The other knobs (timeouts, output budget, rate limit, how much of a page
 is sent) are in [Configuration](/recipes-vault/self-hosting/configuration/#ai-assistant).
 
 :::caution[Bigger models need a bigger output budget]

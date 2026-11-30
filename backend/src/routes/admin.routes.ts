@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { adminLogin, createInvite, getInvites, revokeInvite, createPasswordReset, getPasswordResets, revokePasswordReset, listUsers, deleteUser, setUserAiAccess } from '../controllers/admin.controller.js';
+import { adminLogin, createInvite, getInvites, revokeInvite, createPasswordReset, getPasswordResets, revokePasswordReset, listUsers, deleteUser, setUserAiAccess, getAiModels, putAiModels, refreshAiModels } from '../controllers/admin.controller.js';
 import { authRateLimiter } from '../middleware/rate-limit.middleware.js';
 import { adminMiddleware } from '../middleware/admin.middleware.js';
 
@@ -9,6 +9,9 @@ router.use(adminMiddleware);
 router.get('/users', listUsers);
 router.delete('/users/:id', deleteUser);
 router.patch('/users/:id/ai-access', setUserAiAccess);
+router.get('/ai/models', getAiModels);
+router.put('/ai/models', putAiModels);
+router.post('/ai/models/refresh', refreshAiModels);
 router.post('/invites', createInvite);
 router.get('/invites', getInvites);
 router.delete('/invites/:id', revokeInvite);

@@ -4,7 +4,8 @@ import { prisma } from '../lib/prisma.js';
 import { logger } from '../lib/logger.js';
 import { AiError, aiErrors } from '../services/ai/ai-errors.js';
 import { continueChat, extractRecipe, extractRecipeFromPage, reworkRecipe } from '../services/ai/recipe-assistant.service.js';
-import { getAiModel, isAiConfigured, type ChatMessage } from '../services/ai/openrouter.service.js';
+import { isAiConfigured, type ChatMessage } from '../services/ai/openrouter.service.js';
+import { resolveModel } from '../services/ai/model-settings.service.js';
 import { createRecipe, getRecipeById, setRecipeTags, updateRecipe } from '../services/recipes.service.js';
 import { findOrCreateTags } from '../services/tags.service.js';
 import { fetchPage, parseHtml } from '../services/parser-dispatch.service.js';
@@ -90,7 +91,8 @@ export async function getAiStatus(req: Request, res: Response): Promise<void> {
   res.json({
     configured,
     enabled,
-    model: enabled ? getAiModel() : null,
+    // The chat's model, shown in its header.
+    model: enabled ? await resolveModel('chat') : null,
     // Sent whatever the access flag says: the preference is the user's to set
     // before an admin ever turns the assistant on for them.
     language: user?.aiLanguage || DEFAULT_AI_LANGUAGE,

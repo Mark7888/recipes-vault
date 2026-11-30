@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('axios', () => ({ default: { post: vi.fn() } }));
+// Which model a task resolves to is model-settings' business (and its tests');
+// here it is whatever each test says, the default unless told otherwise.
+vi.mock('./model-settings.service.js', () => ({
+  resolveModel: vi.fn(async () => process.env.TEST_RESOLVED_MODEL ?? 'google/gemini-3.1-flash-lite'),
+}));
 
 const API_KEY = 'sk-or-test-key-123';
 
@@ -51,7 +56,7 @@ function httpError(status: number | undefined, message?: string, headers: Record
   });
 }
 
-const request = { system: 'You are a cook.', messages: [{ role: 'user' as const, content: 'Hi' }] };
+const request = { task: 'chat' as const, system: 'You are a cook.', messages: [{ role: 'user' as const, content: 'Hi' }] };
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -73,6 +78,7 @@ describe('requestCompletion: the request', () => {
     const { post, service, env } = await load();
     post.mockResolvedValue(reply('Hello!'));
     await service.requestCompletion({
+      task: 'chat',
       system: 'You are a cook.',
       messages: [
         { role: 'user', content: 'Hi' },
@@ -94,6 +100,8 @@ describe('requestCompletion: the request', () => {
       ],
     });
     expect(body).not.toHaveProperty('response_format');
+    // The default model needs no fallback to itself.
+    expect(body).not.toHaveProperty('models');
     expect(config.timeout).toBe(env.AI_TIMEOUT_MS);
     expect(config.headers).toMatchObject({ Authorization: `Bearer ${API_KEY}`, 'X-Title': env.AI_APP_NAME });
     expect(config.headers).not.toHaveProperty('HTTP-Referer');
@@ -103,6 +111,7 @@ describe('requestCompletion: the request', () => {
     const { post, service } = await load();
     post.mockResolvedValue(reply('ok'));
     await service.requestCompletion({
+      task: 'chat',
       system: 's',
       messages: [{ role: 'user', content: '', images: ['data:image/png;base64,AAA'] }],
     });
@@ -111,6 +120,23 @@ describe('requestCompletion: the request', () => {
       { type: 'text', text: expect.stringMatching(/image/) },
       { type: 'image_url', image_url: { url: 'data:image/png;base64,AAA' } },
     ]);
+  });
+
+  it('sends a picked model with the default behind it as the fallback route', async () => {
+    process.env.TEST_RESOLVED_MODEL = 'google/gemini-9-flash';
+    try {
+      const { post, service, env } = await load();
+      post.mockResolvedValue(reply('ok'));
+      await service.requestCompletion({ ...request, task: 'capture' });
+      const { resolveModel } = await import('./model-settings.service.js');
+      expect(resolveModel).toHaveBeenCalledWith('capture');
+      expect(post.mock.calls[0][1]).toMatchObject({
+        model: 'google/gemini-9-flash',
+        models: ['google/gemini-9-flash', env.OPENROUTER_MODEL],
+      });
+    } finally {
+      delete process.env.TEST_RESOLVED_MODEL;
+    }
   });
 
   it('passes a structured-output format through', async () => {

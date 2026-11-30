@@ -253,3 +253,14 @@ describe('continueChat', () => {
     expect(complete.mock.calls[0][0]).not.toHaveProperty('responseFormat');
   });
 });
+
+describe('tasks', () => {
+  it('names the task on every request, since each can run on its own model', async () => {
+    modelSays(minimal);
+    await assistant.continueChat(chat, 'en');
+    await assistant.extractRecipe(chat, 'en');
+    await assistant.extractRecipeFromPage({ url: 'https://x.example/r', title: '', text: 'text' }, undefined, 'en');
+    await assistant.reworkRecipe({ title: 'Lecsó', ingredients: [], instructions: [], tags: [] }, 'spicier', 'en');
+    expect(complete.mock.calls.map(([req]) => req.task)).toEqual(['chat', 'recipe', 'capture', 'rework']);
+  });
+});

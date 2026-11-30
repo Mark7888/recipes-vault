@@ -31,6 +31,40 @@ export interface AdminPasswordReset {
   expiresAt: string;
 }
 
+export type AiTask = 'chat' | 'recipe' | 'capture' | 'rework';
+
+export interface AiModelOption {
+  id: string;
+  name: string;
+  created: number | null;
+  contextLength: number | null;
+  /** USD per million tokens; null when unknown or variable. */
+  promptPrice: number | null;
+  completionPrice: number | null;
+  images: boolean;
+  structuredOutput: boolean;
+  /** False for the default model when OpenRouter's list does not have it. */
+  listed: boolean;
+}
+
+export interface AiModelSettings {
+  mode: 'single' | 'advanced';
+  /** null = the server's default model. */
+  single: string | null;
+  tasks: Record<AiTask, string | null>;
+}
+
+export interface AiModelsView {
+  configured: boolean;
+  defaultModel: string;
+  patterns: string[];
+  catalog: { loaded: boolean; fetchedAt: string | null; error: string | null };
+  tasks: { key: AiTask; images: boolean; structuredOutput: boolean }[];
+  models: AiModelOption[];
+  settings: AiModelSettings;
+  effective: Record<AiTask, { model: string; picked: string | null; unavailable: boolean }>;
+}
+
 export const adminApi = {
   login: (username: string, password: string) =>
     axios.post('/api/admin/login', { username, password }).then(r => r.data as { token: string }),
@@ -43,6 +77,15 @@ export const adminApi = {
 
   setUserAiAccess: (token: string, userId: string, enabled: boolean) =>
     axios.patch(`/api/admin/users/${userId}/ai-access`, { enabled }, auth(token)).then(r => r.data as AdminUser),
+
+  getAiModels: (token: string) =>
+    axios.get('/api/admin/ai/models', auth(token)).then(r => r.data as AiModelsView),
+
+  saveAiModels: (token: string, settings: AiModelSettings) =>
+    axios.put('/api/admin/ai/models', settings, auth(token)).then(r => r.data as AiModelsView),
+
+  refreshAiModels: (token: string) =>
+    axios.post('/api/admin/ai/models/refresh', {}, auth(token)).then(r => r.data as AiModelsView),
 
   getInvites: (token: string) =>
     axios.get('/api/admin/invites', auth(token)).then(r => r.data as AdminInvite[]),
