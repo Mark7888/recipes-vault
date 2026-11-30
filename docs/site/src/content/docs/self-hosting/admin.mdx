@@ -44,10 +44,11 @@ Each link registers one account. The list shows which are **Active**, **Used** (
 
 ## AI model
 
-**AI model** chooses which OpenRouter model the assistant runs on. Without `OPENROUTER_MODELS`
-it only shows `OPENROUTER_MODEL`; with it, the dropdowns list every model in
-[OpenRouter's catalogue](https://openrouter.ai/models) that matches the patterns, newest first,
-with their price per million input / output tokens. See
+**AI model** chooses which OpenRouter model the assistant runs on. The dropdowns list every model
+in [OpenRouter's catalogue](https://openrouter.ai/models) that matches `OPENROUTER_MODELS` (by
+default, the Gemini Flash models), newest first,
+with their price per million input / output tokens; with `OPENROUTER_MODELS` set empty, only
+`OPENROUTER_MODEL` is offered. See
 [Set up the AI assistant](/recipes-vault/self-hosting/ai/#1-configure-the-model).
 
 - By default one model does everything. Only models with image input and structured output are

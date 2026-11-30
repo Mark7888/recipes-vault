@@ -51,7 +51,7 @@ All optional; without `OPENROUTER_API_KEY` the assistant doesn't exist. →
 |---|---|---|
 | `OPENROUTER_API_KEY` | *(empty)* | Your key from [openrouter.ai/keys](https://openrouter.ai/keys). Empty turns the assistant off for everyone. |
 | `OPENROUTER_MODEL` | `google/gemini-3.1-flash-lite` | Any OpenRouter model slug. It needs image input and structured output support. The default model, and the fallback for any model picked in the admin panel. |
-| `OPENROUTER_MODELS` | *(empty)* | Comma-separated globs of further models the [admin panel](/recipes-vault/self-hosting/admin/#ai-model) offers, matched against OpenRouter's live model list (`*` matches anything, a leading `!` excludes), e.g. `google/gemini-*-flash*,!*:free`. Empty offers only `OPENROUTER_MODEL`. |
+| `OPENROUTER_MODELS` | `google/gemini-*-flash*,!*:free` | Comma-separated globs of further models the [admin panel](/recipes-vault/self-hosting/admin/#ai-model) offers, matched against OpenRouter's live model list (`*` matches anything, a leading `!` excludes). Set it empty to offer only `OPENROUTER_MODEL`. |
 | `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | Only if you proxy OpenRouter or run a compatible gateway. |
 | `AI_MAX_OUTPUT_TOKENS` | `2048` | Output budget per reply. Enough for the default model; reasoning models spend their thinking from this same budget, so raise it (8192 or more) when you switch to one. |
 | `AI_TIMEOUT_MS` | `60000` | How long to wait for a reply. |

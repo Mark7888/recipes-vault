@@ -38,11 +38,11 @@ const envSchema = z.object({
   // Which models the admin panel offers next to OPENROUTER_MODEL: comma-
   // separated globs over OpenRouter model ids (`*` matches anything), and a
   // leading `!` excludes. Matched against OpenRouter's live model list, so a
-  // newly released model shows up without a restart. Empty offers only
-  // OPENROUTER_MODEL, which is also the fallback for every pick.
+  // newly released model shows up without a restart. Set but empty offers
+  // only OPENROUTER_MODEL, which is also the fallback for every pick.
   OPENROUTER_MODELS: z
     .string()
-    .default('')
+    .default('google/gemini-*-flash*,!*:free')
     .transform((value) => value.split(',').map((p) => p.trim()).filter(Boolean)),
   AI_MAX_OUTPUT_TOKENS: z.coerce.number().default(2048),
   AI_TIMEOUT_MS: z.coerce.number().default(60000),
