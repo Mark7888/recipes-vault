@@ -238,6 +238,14 @@ model ApiKey {
 // PARSED_EDITED parsed, then changed by hand before a save
 // AI_PARSED     the assistant read the page
 // AI_GENERATED  the assistant wrote it in a chat
+// Instance-wide settings an admin changes at runtime, one JSON document per
+// key, each validated by the service that owns it (e.g. `ai.models`).
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
 enum RecipeOrigin {
   MANUAL
   PARSED

@@ -3,6 +3,8 @@ import { env } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { prisma } from './lib/prisma.js';
 import { initAdminAuth } from './services/admin-auth.service.js';
+import { isAiConfigured } from './services/ai/openrouter.service.js';
+import { refreshCatalog } from './services/ai/model-catalog.service.js';
 import { ensureImagesDir } from './services/image-storage.service.js';
 import { startUserCleanupWorker, stopUserCleanupWorker } from './workers/user-cleanup.worker.js';
 
@@ -12,6 +14,9 @@ async function main() {
   await initAdminAuth();
   await ensureImagesDir();
   startUserCleanupWorker();
+  // Warmed in the background so the admin panel has a list to show; start-up
+  // never waits on OpenRouter.
+  if (isAiConfigured()) void refreshCatalog();
 
   const app = createApp();
   const server = app.listen(env.PORT, () => {

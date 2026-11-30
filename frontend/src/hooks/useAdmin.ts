@@ -1,10 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { adminApi } from '../api/admin.api';
+import { adminApi, type AiModelSettings } from '../api/admin.api';
 
 export const adminKeys = {
   users: (token: string) => ['admin', 'users', token] as const,
   invites: (token: string) => ['admin', 'invites', token] as const,
   resets: (token: string) => ['admin', 'resets', token] as const,
+  aiModels: (token: string) => ['admin', 'ai-models', token] as const,
 };
 
 export function useAdminUsers(token: string) {
@@ -87,5 +88,30 @@ export function useDeleteAdminUser(token: string) {
   return useMutation({
     mutationFn: (userId: string) => adminApi.deleteUser(token, userId),
     onSuccess: () => qc.invalidateQueries({ queryKey: adminKeys.users(token) }),
+  });
+}
+
+export function useAdminAiModels(token: string) {
+  return useQuery({
+    queryKey: adminKeys.aiModels(token),
+    queryFn: () => adminApi.getAiModels(token),
+    enabled: !!token,
+    retry: false,
+  });
+}
+
+export function useSaveAdminAiModels(token: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (settings: AiModelSettings) => adminApi.saveAiModels(token, settings),
+    onSuccess: (view) => qc.setQueryData(adminKeys.aiModels(token), view),
+  });
+}
+
+export function useRefreshAdminAiModels(token: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => adminApi.refreshAiModels(token),
+    onSuccess: (view) => qc.setQueryData(adminKeys.aiModels(token), view),
   });
 }

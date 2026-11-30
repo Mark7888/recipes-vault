@@ -6,6 +6,12 @@ import { createPasswordResetLink, listPasswordResetLinks, revokePasswordResetLin
 import { markUserForDeletion } from '../services/user-deletion.service.js';
 import { kickUserCleanup } from '../workers/user-cleanup.worker.js';
 import { prisma } from '../lib/prisma.js';
+import { isAiConfigured } from '../services/ai/openrouter.service.js';
+import { getCatalogState, refreshCatalog } from '../services/ai/model-catalog.service.js';
+import {
+  describeAiModels, modelSettingsSchema, saveModelSettings, validateModelSettings,
+} from '../services/ai/model-settings.service.js';
+import { env } from '../config/env.js';
 import { z } from 'zod';
 
 export async function listUsers(_req: Request, res: Response): Promise<void> {
@@ -126,4 +132,24 @@ export async function deleteUser(req: Request, res: Response): Promise<void> {
   if (marked) kickUserCleanup();
   // Not marked means it was already pending — either way deletion is underway.
   res.status(202).json({ status: UserStatus.PENDING_DELETION });
+}
+
+export async function getAiModels(_req: Request, res: Response): Promise<void> {
+  res.json(await describeAiModels(isAiConfigured()));
+}
+
+/** Fetches OpenRouter's model list now rather than waiting for the hourly refresh. */
+export async function refreshAiModels(_req: Request, res: Response): Promise<void> {
+  await refreshCatalog();
+  res.json(await describeAiModels(isAiConfigured()));
+}
+
+export async function putAiModels(req: Request, res: Response): Promise<void> {
+  const parsed = modelSettingsSchema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: 'Invalid input' }); return; }
+  // Checked against the list as it is now, so nothing that cannot answer is saved.
+  const problem = validateModelSettings(parsed.data, getCatalogState().offered, env.OPENROUTER_MODEL);
+  if (problem) { res.status(400).json({ error: problem }); return; }
+  await saveModelSettings(parsed.data);
+  res.json(await describeAiModels(isAiConfigured()));
 }

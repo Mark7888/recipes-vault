@@ -9,6 +9,7 @@ import {
   useRevokeAdminPasswordReset, useDeleteAdminUser, useSetAdminUserAiAccess,
 } from '../hooks/useAdmin';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { AiModelSection } from '../components/admin/AiModelPanel';
 import { PasswordInput } from '../components/ui/PasswordInput';
 import { getErrorMessage } from '../utils/errors';
 import { formatDate, formatDateTime } from '../utils/date';
@@ -363,6 +364,8 @@ export default function Admin() {
           )}
         </Box>
       </Box>
+
+      <AiModelSection token={token} />
 
       {/* Password Reset Links */}
       <Box mt={10}>
