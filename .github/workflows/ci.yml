@@ -2,6 +2,10 @@
 # Docker image and pushes it to the GitHub Container Registry
 # (docker.yml).
 #
+# Each job runs only when the change needs it (scripts/ci-changes.sh): a
+# frontend-only change skips the backend job, and a change to tests alone skips
+# the image build. A release or a manual run checks everything.
+#
 # The image is pushed only once both checks have passed. A push to the default
 # branch publishes :beta and :sha-<7>. A pull request builds the image as a
 # check and pushes nothing. release.yml calls this workflow on a release tag,
@@ -17,6 +21,7 @@ on:
       - ".dockerignore"
       - ".github/workflows/ci.yml"
       - ".github/workflows/docker.yml"
+      - "scripts/ci-changes.sh"
   pull_request:
     paths:
       - "backend/**"
@@ -24,6 +29,7 @@ on:
       - ".dockerignore"
       - ".github/workflows/ci.yml"
       - ".github/workflows/docker.yml"
+      - "scripts/ci-changes.sh"
   workflow_dispatch:
   workflow_call:
 
@@ -38,8 +44,46 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.changes.outputs.backend }}
+      frontend: ${{ steps.changes.outputs.frontend }}
+      image: ${{ steps.changes.outputs.image }}
+    steps:
+      # A pull request is checked out as its merge commit, whose first parent
+      # is the base branch: two commits are enough to see what it changes.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+
+      # A release tag (release.yml calls this workflow) and a manual run check
+      # everything. So does a push whose previous commit cannot be read: the
+      # first push of a branch, or one after a force-push.
+      - name: Find what the change needs
+        id: changes
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = tag ] || [ "$EVENT" = workflow_dispatch ]; then
+            scripts/ci-changes.sh --all
+          elif [ "$EVENT" = pull_request ]; then
+            git diff --name-only HEAD^1 HEAD | scripts/ci-changes.sh
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] &&
+            git fetch --quiet --no-tags --depth=1 origin "$BEFORE"; then
+            git diff --name-only "$BEFORE" HEAD | scripts/ci-changes.sh
+          else
+            echo "::notice::the previous commit is unknown; checking everything" >&2
+            scripts/ci-changes.sh --all
+          fi | tee -a "$GITHUB_OUTPUT"
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+
   backend:
     name: Backend
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -72,6 +116,8 @@ jobs:
 
   frontend:
     name: Frontend
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -97,9 +143,17 @@ jobs:
       - name: Test
         run: npm test
 
+  # Runs when the image changes and neither check failed: a check skipped
+  # because its package did not change does not hold the image back. A pushed
+  # image is still built from the whole tree, which the earlier runs checked.
   docker:
     name: Docker
-    needs: [backend, frontend]
+    needs: [changes, backend, frontend]
+    if: >-
+      !cancelled()
+      && needs.changes.result == 'success'
+      && needs.changes.outputs.image == 'true'
+      && !contains(needs.*.result, 'failure')
     permissions:
       contents: read
       packages: write

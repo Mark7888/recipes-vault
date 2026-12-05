@@ -1,7 +1,9 @@
 # Checks that docs/site/openapi.json, the copy of the API description the docs
 # site renders its reference from, matches what the backend code generates.
 # The server builds the document from the zod schemas that validate each
-# request, so any backend change can change it.
+# request, so any backend change can change it; tests and fixtures cannot.
+# A change to the API therefore always runs this check, and the regenerated
+# openapi.json it requires is under docs/site/, so it also rebuilds the docs.
 name: API
 
 on:
@@ -9,11 +11,15 @@ on:
     branches: [main, master]
     paths:
       - "backend/**"
+      - "!backend/**/*.test.ts"
+      - "!backend/**/__fixtures__/**"
       - "docs/site/openapi.json"
       - ".github/workflows/api.yml"
   pull_request:
     paths:
       - "backend/**"
+      - "!backend/**/*.test.ts"
+      - "!backend/**/__fixtures__/**"
       - "docs/site/openapi.json"
       - ".github/workflows/api.yml"
   workflow_dispatch:

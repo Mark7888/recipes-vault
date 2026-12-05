@@ -34,3 +34,6 @@ jobs:
 
       - name: Test ghcr-cleanup.sh
         run: scripts/ghcr-cleanup_test.sh
+
+      - name: Test ci-changes.sh
+        run: scripts/ci-changes_test.sh

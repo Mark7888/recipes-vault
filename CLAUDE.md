@@ -87,6 +87,14 @@ The **API** workflow runs `npm run openapi:check` and fails on a stale copy.
   The image is pushed to GHCR only after the checks pass: `:beta` and
   `:sha-<7>` from `master`, `:X.Y.Z :X.Y :X :latest` from a release tag.
   Pull requests and other branches only build it.
+- **Path filters.** Every workflow runs only for the paths it checks. Inside
+  CI, `scripts/ci-changes.sh` picks the jobs: backend, frontend and the image
+  each run only when their files change (tests alone skip the image; the
+  shared amount fixture runs both packages); releases and manual runs check
+  everything. When a change moves files between these areas, update that
+  script and its test (`scripts/ci-changes_test.sh`). The docs site builds
+  only for `docs/site/**`, which includes the regenerated `openapi.json`, so
+  an API change rebuilds it.
 - **Release** (`release.yml`): push a `vX.Y.Z` tag on `master`; it runs CI
   and creates the GitHub Release with generated notes. `-rc.N` tags are
   pre-releases and move neither `:latest` nor `:X.Y` / `:X`.
