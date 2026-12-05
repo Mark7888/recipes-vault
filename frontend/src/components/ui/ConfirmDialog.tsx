@@ -1,4 +1,5 @@
 import { Button, Dialog, Portal, Text } from '@chakra-ui/react';
+import { useCloseOnBack } from '../../hooks/useHistoryNavigation';
 
 interface Props {
   open: boolean;
@@ -8,9 +9,17 @@ interface Props {
   loading?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Whether the phone's Back button cancels the dialog (it does by default). */
+  closeOnBack?: boolean;
 }
 
-export function ConfirmDialog({ open, title, message, confirmLabel = 'Delete', loading, onConfirm, onCancel }: Props) {
+/**
+ * While open, the dialog has a history entry of its own (see `useCloseOnBack`).
+ * A confirm action that leaves the page should go back with `useGoBack`, which
+ * steps over that entry, rather than closing the dialog first.
+ */
+export function ConfirmDialog({ open, title, message, confirmLabel = 'Delete', loading, onConfirm, onCancel, closeOnBack = true }: Props) {
+  useCloseOnBack(open, onCancel, closeOnBack);
   return (
     <Dialog.Root
       role="alertdialog"

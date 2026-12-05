@@ -60,7 +60,7 @@ export default function Register() {
     try {
       const data = await authApi.register(token, username, password);
       setAuth(data.user, data.accessToken);
-      navigate('/recipes');
+      navigate('/recipes', { replace: true });
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Registration failed'));
     } finally {
