@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useCloseOnBack } from '../../hooks/useHistoryNavigation';
 import { Box, Button, HStack, IconButton, Popover, Portal, Text, Textarea, VStack } from '@chakra-ui/react';
 import { useAiCapture, useAiRework } from '../../hooks/useAi';
 import { AiErrorPanel } from '../ui/AiErrorPanel';
@@ -70,6 +71,7 @@ export function AiRecipeActionsPopover({ recipeId, sourceUrl, dirty, onReworked 
     setFailure(null);
     setOpen(false);
   };
+  useCloseOnBack(open, close);
 
   return (
     <Popover.Root

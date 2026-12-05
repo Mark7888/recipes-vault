@@ -20,6 +20,7 @@ import { formatDate } from '../utils/date';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Checkbox } from '../components/ui/Checkbox';
 import { CartIcon, CloseIcon, EditIcon, UndoIcon } from '../components/ui/icons';
+import { useUrlTab } from '../hooks/useHistoryNavigation';
 
 const MANUAL_LABEL = 'Manual';
 
@@ -508,8 +509,11 @@ function HistoryTab({ onReadded }: { onReadded: () => void }) {
   );
 }
 
+const SHOPPING_TABS = ['list', 'history'] as const;
+
 export default function ShoppingList() {
-  const [tab, setTab] = useState<'list' | 'history'>('list');
+  // In the URL with an entry of its own, so Back from History returns to the list.
+  const [tab, setTab] = useUrlTab('tab', SHOPPING_TABS, 'list');
 
   return (
     <Box maxW="800px" mx="auto" py={6}>

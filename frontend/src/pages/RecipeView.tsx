@@ -17,6 +17,8 @@ import { AddToCollectionPanel } from '../components/recipe/AddToCollectionPanel'
 import { ImageGallery } from '../components/recipe/ImageGallery';
 import { RecipeOriginBadge } from '../components/recipe/RecipeOriginBadge';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { useGoBack } from '../hooks/useHistoryNavigation';
+import type { NavState } from '../utils/navigation';
 import { CartIcon, CheckIcon, CopyIcon, EditIcon, ExternalLinkIcon, ShareIcon } from '../components/ui/icons';
 
 export default function RecipeView() {
@@ -25,6 +27,7 @@ export default function RecipeView() {
   const deleteRecipe = useDeleteRecipe();
   const duplicateRecipe = useDuplicateRecipe();
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const { user } = useAuthStore();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
@@ -85,8 +88,9 @@ export default function RecipeView() {
 
   const handleDelete = async () => {
     await deleteRecipe.mutateAsync(recipe.id);
-    setConfirmDelete(false);
-    navigate('/recipes');
+    // Back to wherever the recipe was opened from (the filtered list, a
+    // collection), leaving the deleted page behind rather than under it.
+    goBack(1, '/recipes');
   };
 
   const handleDuplicate = async () => {
@@ -132,7 +136,7 @@ export default function RecipeView() {
               <Button size="sm" colorPalette="blue" variant="outline" loading={duplicateRecipe.isPending} onClick={handleDuplicate}>
                 <CopyIcon size={14} /> Duplicate
               </Button>
-              <Link to={`/recipes/${recipe.id}/edit`}>
+              <Link to={`/recipes/${recipe.id}/edit`} state={{ fromParent: true } satisfies NavState}>
                 <Button size="sm" colorPalette="green" variant="outline"><EditIcon size={14} /> Edit</Button>
               </Link>
               <Button size="sm" colorPalette="red" variant="ghost" onClick={() => setConfirmDelete(true)}>

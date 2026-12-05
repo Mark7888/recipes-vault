@@ -6,6 +6,8 @@ import { RecipeCard } from '../components/recipe/RecipeCard';
 import { TagInput } from '../components/recipe/TagInput';
 import { ChevronDownIcon } from '../components/ui/icons';
 import { RECIPE_ORIGIN_FILTERS, RECIPE_ORIGIN_FILTER_LABELS, type RecipeOriginFilter } from '../utils/origin';
+import { RECIPE_SORTS, readRecipeFilters, writeRecipeFilters, type RecipeFilters } from '../utils/recipe-filters';
+import { useSearchParamsState } from '../hooks/useHistoryNavigation';
 import type { RecipeSort } from '../api/recipes.api';
 
 const SORT_LABELS: Record<RecipeSort, string> = {
@@ -17,12 +19,11 @@ const SORT_LABELS: Record<RecipeSort, string> = {
 };
 
 export default function MyRecipes() {
-  const [search, setSearch] = useState('');
-  const [filterTags, setFilterTags] = useState<string[]>([]);
-  const [filterSite, setFilterSite] = useState('');
-  const [filterOrigin, setFilterOrigin] = useState<RecipeOriginFilter | ''>('');
-  const [sort, setSort] = useState<RecipeSort>('newest');
-  const [showMoreFilters, setShowMoreFilters] = useState(false);
+  // In the URL, so that Back from a recipe returns to the same filtered list.
+  const [filters, setFilters] = useSearchParamsState(readRecipeFilters, writeRecipeFilters);
+  const { search, tags: filterTags, site: filterSite, origin: filterOrigin, sort } = filters;
+  const setFilter = <K extends keyof RecipeFilters>(key: K, value: RecipeFilters[K]) => setFilters({ ...filters, [key]: value });
+  const [showMoreFilters, setShowMoreFilters] = useState(() => Boolean(filterSite || filterOrigin));
   const {
     data,
     isLoading,
@@ -71,16 +72,16 @@ export default function MyRecipes() {
         <Input
           placeholder="Search recipes..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => setFilter('search', e.target.value)}
           w="full"
           maxW={{ md: '400px' }}
         />
         <Box w="full" maxW={{ md: '400px' }}>
-          <TagInput value={filterTags} onChange={setFilterTags} placeholder="Filter by tag..." />
+          <TagInput value={filterTags} onChange={(tags) => setFilter('tags', tags)} placeholder="Filter by tag..." />
         </Box>
         <NativeSelect.Root size="md" w={{ base: 'full', md: '200px' }} flexShrink={0}>
-          <NativeSelect.Field value={sort} onChange={(e) => setSort(e.target.value as RecipeSort)}>
-            {(Object.keys(SORT_LABELS) as RecipeSort[]).map((opt) => (
+          <NativeSelect.Field value={sort} onChange={(e) => setFilter('sort', e.target.value as RecipeSort)}>
+            {RECIPE_SORTS.map((opt) => (
               <option key={opt} value={opt}>{SORT_LABELS[opt]}</option>
             ))}
           </NativeSelect.Field>
@@ -100,7 +101,7 @@ export default function MyRecipes() {
               <NativeSelect.Root size="sm" bg="bg.panel">
                 <NativeSelect.Field
                   value={filterSite}
-                  onChange={(e) => setFilterSite(e.target.value)}
+                  onChange={(e) => setFilter('site', e.target.value)}
                 >
                   <option value="">All sites</option>
                   {sites?.map((site) => (
@@ -115,7 +116,7 @@ export default function MyRecipes() {
               <NativeSelect.Root size="sm" bg="bg.panel">
                 <NativeSelect.Field
                   value={filterOrigin}
-                  onChange={(e) => setFilterOrigin(e.target.value as RecipeOriginFilter | '')}
+                  onChange={(e) => setFilter('origin', e.target.value as RecipeOriginFilter | '')}
                 >
                   <option value="">Any origin</option>
                   {RECIPE_ORIGIN_FILTERS.map((opt) => (
@@ -126,7 +127,7 @@ export default function MyRecipes() {
               </NativeSelect.Root>
             </Field.Root>
             {extraFilterCount > 0 && (
-              <Button size="sm" variant="ghost" onClick={() => { setFilterSite(''); setFilterOrigin(''); }}>
+              <Button size="sm" variant="ghost" onClick={() => setFilters({ ...filters, site: '', origin: '' })}>
                 Clear
               </Button>
             )}

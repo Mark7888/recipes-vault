@@ -1,5 +1,6 @@
 import { Box, Button, HStack, NativeSelect, Text, VStack } from '@chakra-ui/react';
 import { Link } from 'react-router-dom';
+import type { NavState } from '../../utils/navigation';
 import { useTheme } from 'next-themes';
 import { useAiLanguages, useAiStatus, useSetAiLanguage } from '../../hooks/useAi';
 import type { AiLanguage } from '../../api/ai.api';
@@ -78,7 +79,7 @@ export function PreferencesPanel() {
       )}
 
       <Box>
-        <Link to="/settings/tags" style={{ width: '100%', display: 'block' }}>
+        <Link to="/settings/tags" state={{ fromParent: true } satisfies NavState} style={{ width: '100%', display: 'block' }}>
           <Button variant="outline" size="sm" w="full">
             Manage Tags
           </Button>

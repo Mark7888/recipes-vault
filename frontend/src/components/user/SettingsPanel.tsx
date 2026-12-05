@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Box, Button, Input, VStack, Text } from '@chakra-ui/react';
 import { Link, useNavigate } from 'react-router-dom';
+import type { NavState } from '../../utils/navigation';
 import { usersApi } from '../../api/users.api';
 import { authApi } from '../../api/auth.api';
 import { useAuthStore } from '../../store/authStore';
@@ -60,7 +61,7 @@ export function SettingsPanel() {
   const handleLogout = async () => {
     try { await authApi.logout(); } catch { /* ignore */ }
     logout();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   return (
@@ -118,7 +119,7 @@ export function SettingsPanel() {
         </VStack>
       </form>
       <Box borderTopWidth="1px" pt={4}>
-        <Link to="/settings/api-keys" style={{ width: '100%', display: 'block' }}>
+        <Link to="/settings/api-keys" state={{ fromParent: true } satisfies NavState} style={{ width: '100%', display: 'block' }}>
           <Button variant="outline" size="sm" w="full">
             API Keys
           </Button>

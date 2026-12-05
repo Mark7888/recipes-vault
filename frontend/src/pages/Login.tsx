@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Box, Button, Heading, Input, VStack, Text, Container } from '@chakra-ui/react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { authApi } from '../api/auth.api';
 import { useAuthStore } from '../store/authStore';
 import { PasswordInput } from '../components/ui/PasswordInput';
@@ -11,9 +11,14 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { setAuth } = useAuthStore();
+  const { user, setAuth } = useAuthStore();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+
+  // Back from the app can land here after signing in; there is nothing to do
+  // on this page then. With a redirect the form stays: the server sends here
+  // when its session is gone, which a stale stored user does not know yet.
+  if (user && !searchParams.get('redirect')) return <Navigate to="/recipes" replace />;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,9 +34,10 @@ export default function Login() {
         // Full navigation: the redirect target is the capture catch-all route,
         // not an in-app SPA route, so it needs a real request (with the fresh
         // refresh-token cookie) rather than client-side routing.
-        window.location.href = redirect;
+        // Replaced, like the in-app case, so Back does not return to the form.
+        window.location.replace(redirect);
       } else {
-        navigate('/recipes');
+        navigate('/recipes', { replace: true });
       }
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Login failed'));

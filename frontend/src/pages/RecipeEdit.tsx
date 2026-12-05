@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import {
   Box, Button, Heading, HStack, Input, VStack, Text, Textarea, Spinner
 } from '@chakra-ui/react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams, useBlocker } from 'react-router-dom';
 import {
   DndContext, closestCenter, PointerSensor, KeyboardSensor, useSensor, useSensors,
   type DragEndEvent
@@ -12,6 +12,7 @@ import {
 } from '@dnd-kit/sortable';
 import { useRecipe, useUpdateRecipe, useDeleteRecipe, useRecipeImages, useSetRecipeTags } from '../hooks/useRecipes';
 import { useAiStatus } from '../hooks/useAi';
+import { useGoBack, useOpenedFromParent } from '../hooks/useHistoryNavigation';
 import { useAuthStore } from '../store/authStore';
 import { TagInput } from '../components/recipe/TagInput';
 import { ImagePicker } from '../components/recipe/ImagePicker';
@@ -84,12 +85,14 @@ export default function RecipeEdit() {
   const setRecipeTags = useSetRecipeTags();
   const deleteRecipe = useDeleteRecipe();
   const { user } = useAuthStore();
-  const navigate = useNavigate();
+  const goBack = useGoBack();
+  // Opened with the recipe's Edit button, so the recipe is the entry behind.
+  const fromRecipe = useOpenedFromParent();
   const [searchParams, setSearchParams] = useSearchParams();
   const aiStatus = useAiStatus();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [confirmCancel, setConfirmCancel] = useState(false);
   const [aiReparse, setAiReparse] = useState<string | null>(null);
+  const [pendingAiOffer, setPendingAiOffer] = useState<string | null>(null);
 
   const [title, setTitle] = useState('');
   const [ingredients, setIngredients] = useState<EditableIngredient[]>([]);
@@ -141,6 +144,15 @@ export default function RecipeEdit() {
     return () => window.removeEventListener('beforeunload', handler);
   }, [dirty]);
 
+  // beforeunload only covers reloads and closing the tab; leaving within the
+  // app (the phone's Back button, a tab, Cancel) asks here instead. Saving and
+  // deleting set `leaving` first, as their changes are not being lost.
+  // A dialog's own history entry keeps the path, so opening one never asks.
+  const leaving = useRef(false);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    dirty && !leaving.current && currentLocation.pathname !== nextLocation.pathname
+  );
+
   // A capture the parsers could not fully read lands here with ?aiSuggest=1.
   // The offer is one-shot — the flag is dropped either way — and only exists
   // for accounts that actually have the assistant.
@@ -148,15 +160,24 @@ export default function RecipeEdit() {
     if (searchParams.get('aiSuggest') !== '1' || !recipe || aiStatus.isLoading) return;
 
     const missing = describeMissing(recipe);
-    // Opening the offer is the effect's purpose, and it runs once before the
+    // Queuing the offer is the effect's purpose, and it runs once before the
     // flag below is dropped, so the extra render is bounded.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (missing && recipe.sourceUrl && aiStatus.data?.enabled) setAiReparse(missing);
+    if (missing && recipe.sourceUrl && aiStatus.data?.enabled) setPendingAiOffer(missing);
 
     const next = new URLSearchParams(searchParams);
     next.delete('aiSuggest');
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams, recipe, aiStatus.isLoading, aiStatus.data?.enabled]);
+
+  // The offer opens only once the flag has left the URL: its dialog adds a
+  // history entry copied from the current one, which must not bring it back.
+  useEffect(() => {
+    if (!pendingAiOffer || searchParams.get('aiSuggest') === '1') return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAiReparse(pendingAiOffer);
+    setPendingAiOffer(null);
+  }, [pendingAiOffer, searchParams]);
 
   const handleAiParsed = () => {
     setAiReparse(null);
@@ -239,16 +260,20 @@ export default function RecipeEdit() {
     });
   };
 
+  // Back to the recipe: through history when the editor was opened from it,
+  // otherwise (a new capture, a duplicate) in place of the editor, so that the
+  // editor never turns up again on Back.
+  const leaveToRecipe = () => goBack(fromRecipe ? 1 : 0, `/recipes/${recipe.id}`);
+
   const handleDelete = async () => {
     await deleteRecipe.mutateAsync(recipe.id);
-    setConfirmDelete(false);
-    navigate('/recipes');
+    // Past the editor and, if it is behind, the deleted recipe's page too.
+    leaving.current = true;
+    goBack(fromRecipe ? 2 : 1, '/recipes');
   };
 
-  const handleCancelClick = () => {
-    if (dirty) setConfirmCancel(true);
-    else navigate(`/recipes/${recipe.id}`);
-  };
+  // Unsaved changes are caught by the blocker, which asks first.
+  const handleCancelClick = leaveToRecipe;
 
   const handleSave = async () => {
     try {
@@ -271,7 +296,8 @@ export default function RecipeEdit() {
         },
       });
       await setRecipeTags.mutateAsync({ id: recipe.id, tags });
-      navigate(`/recipes/${recipe.id}`);
+      leaving.current = true;
+      leaveToRecipe();
     } catch {
       // surfaced below via updateRecipe.isError / setRecipeTags.isError
     }
@@ -323,12 +349,15 @@ export default function RecipeEdit() {
         )}
 
         <ConfirmDialog
-          open={confirmCancel}
+          open={blocker.state === 'blocked'}
           title="Discard changes?"
           message="You have unsaved changes. If you leave now, they will be lost."
           confirmLabel="Discard"
-          onConfirm={() => navigate(`/recipes/${recipe.id}`)}
-          onCancel={() => setConfirmCancel(false)}
+          // It answers a navigation already under way; an entry of its own
+          // would be one more thing for that navigation to step over.
+          closeOnBack={false}
+          onConfirm={() => blocker.proceed?.()}
+          onCancel={() => blocker.reset?.()}
         />
 
         {saveErrorMessage && (

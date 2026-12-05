@@ -148,7 +148,8 @@ export function AiRecipeChat({ messages, onMessagesChange, model }: Props) {
     setSaveFailure(null);
     try {
       const { recipeId } = await createRecipe.mutateAsync(toWire(messages));
-      navigate(`/recipes/${recipeId}/edit`);
+      // Replaces the Add page, as the other ways of adding a recipe do.
+      navigate(`/recipes/${recipeId}/edit`, { replace: true });
     } catch (err) {
       setSaveFailure(getAiFailure(err));
     }

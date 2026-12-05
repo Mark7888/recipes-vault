@@ -2,9 +2,9 @@ import { useState } from 'react';
 import {
   Box, Button, Heading, HStack, Input, VStack, Text, Spinner, NativeSelect, Badge,
 } from '@chakra-ui/react';
-import { Link } from 'react-router-dom';
 import { useAllTags, useRenameTag, useMergeTag, useDeleteTag } from '../hooks/useTags';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { BackButton } from '../components/ui/BackButton';
 import { getErrorMessage } from '../utils/errors';
 import type { TagWithCount } from '../api/tags.api';
 
@@ -144,9 +144,7 @@ export default function TagManagement() {
     <Box maxW="700px" mx="auto" py={6}>
       <HStack justify="space-between" mb={6}>
         <Heading size="lg">Manage Tags</Heading>
-        <Link to="/settings/preferences">
-          <Button variant="ghost">Back</Button>
-        </Link>
+        <BackButton parent="/settings/preferences" />
       </HStack>
 
       <Input

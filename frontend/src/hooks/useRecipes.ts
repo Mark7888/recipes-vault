@@ -21,6 +21,10 @@ export function useRecipes(params?: Omit<RecipeListParams, 'limit' | 'offset'>) 
     queryFn: ({ pageParam }) => recipesApi.list({ ...params, limit: PAGE_SIZE, offset: pageParam }),
     initialPageParam: 0,
     getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length * PAGE_SIZE : undefined),
+    // Back from a recipe should find every page already loaded, or the list
+    // is too short to scroll back to where it was. The default five minutes
+    // is less than it takes to cook from one.
+    gcTime: 1000 * 60 * 60,
   });
 }
 
