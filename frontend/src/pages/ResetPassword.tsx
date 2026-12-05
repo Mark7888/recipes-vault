@@ -43,7 +43,7 @@ export default function ResetPassword() {
     try {
       await authApi.resetPassword(token, password);
       setSuccess(true);
-      setTimeout(() => navigate('/login'), 2000);
+      setTimeout(() => navigate('/login', { replace: true }), 2000);
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Failed to reset password. The link may have expired.'));
     } finally {

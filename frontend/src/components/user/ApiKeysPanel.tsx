@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useCloseOnBack } from '../../hooks/useHistoryNavigation';
 import {
   Badge, Box, Button, Dialog, HStack, Input, Link as ChakraLink, NativeSelect, Portal, Text, VStack,
 } from '@chakra-ui/react';
@@ -99,6 +100,7 @@ export function ApiKeysPanel() {
   const [error, setError] = useState('');
   const [newToken, setNewToken] = useState<string | null>(null);
   const [pendingRevoke, setPendingRevoke] = useState<ApiKey | null>(null);
+  useCloseOnBack(!!newToken, () => setNewToken(null));
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -1,5 +1,5 @@
 import { Box, Flex, HStack, Text, Button, IconButton, Popover, Portal, Badge } from '@chakra-ui/react';
-import { Link } from 'react-router-dom';
+import { TabLink } from './TabLink';
 import { useAuthStore } from '../../store/authStore';
 import { SettingsPanel } from '../user/SettingsPanel';
 import { PreferencesPanel } from '../user/PreferencesPanel';
@@ -19,17 +19,17 @@ export function NavBar() {
   return (
     <Box as="header" bg="green.700" color="white" px={4} py={3} shadow="md" hideBelow="md">
       <Flex align="center" justify="space-between" maxW="1200px" mx="auto">
-        <Link to="/recipes" style={{ textDecoration: 'none' }}>
+        <TabLink to="/recipes" style={{ textDecoration: 'none' }}>
           <Text fontSize="xl" fontWeight="bold" color="white">
             RecipeVault
           </Text>
-        </Link>
+        </TabLink>
 
         {/* Desktop nav; mobile uses the fixed BottomNav instead */}
         <HStack gap={4} hideBelow="md">
-          <Link to="/recipes" style={desktopLinkStyle}>My Recipes</Link>
-          <Link to="/collections" style={desktopLinkStyle}>Collections</Link>
-          <Link to="/shopping" style={desktopLinkStyle}>
+          <TabLink to="/recipes" style={desktopLinkStyle}>My Recipes</TabLink>
+          <TabLink to="/collections" style={desktopLinkStyle}>Collections</TabLink>
+          <TabLink to="/shopping" style={desktopLinkStyle}>
             <HStack gap={1.5} as="span">
               Shopping
               {shoppingCount > 0 && (
@@ -44,8 +44,8 @@ export function NavBar() {
                 </Badge>
               )}
             </HStack>
-          </Link>
-          <Link to="/recipes/add" style={desktopLinkStyle}>+ Add Recipe</Link>
+          </TabLink>
+          <TabLink to="/recipes/add" style={desktopLinkStyle}>+ Add Recipe</TabLink>
           <Popover.Root positioning={{ placement: 'bottom-end' }}>
             <Popover.Trigger asChild>
               <IconButton

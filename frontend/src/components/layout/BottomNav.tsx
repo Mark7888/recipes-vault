@@ -1,5 +1,6 @@
 import { Box, Flex, Text } from '@chakra-ui/react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { TabLink } from './TabLink';
 import { AddIcon, CartIcon, CollectionsIcon, RecipesIcon, UserIcon } from '../ui/icons';
 import { useShoppingRemainingCount } from '../../hooks/useShoppingList';
 
@@ -34,7 +35,7 @@ export function BottomNav() {
         {items.map((item) => {
           const active = item.isActive(location.pathname);
           return (
-            <Link key={item.label} to={item.to} style={{ flex: 1, textDecoration: 'none' }}>
+            <TabLink key={item.label} to={item.to} style={{ flex: 1, textDecoration: 'none' }}>
               <Flex
                 direction="column"
                 align="center"
@@ -70,7 +71,7 @@ export function BottomNav() {
                   {item.label}
                 </Text>
               </Flex>
-            </Link>
+            </TabLink>
           );
         })}
       </Flex>

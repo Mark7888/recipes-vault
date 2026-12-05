@@ -1,6 +1,7 @@
 import { Box, Image, Dialog, Portal, IconButton } from '@chakra-ui/react';
 import type { Image as RecipeImage } from '../../types';
 import { ArrowLeftIcon, CloseIcon } from '../ui/icons';
+import { useCloseOnBack } from '../../hooks/useHistoryNavigation';
 
 interface Props {
   images: RecipeImage[];
@@ -14,6 +15,7 @@ interface Props {
 // step through images of different aspect ratios.
 export function ImageLightbox({ images, index, onClose, onIndexChange }: Props) {
   const current = index !== null ? images[index] : null;
+  useCloseOnBack(index !== null, onClose);
 
   return (
     <Dialog.Root

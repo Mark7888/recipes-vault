@@ -10,8 +10,29 @@ import { useAuthStore } from '../store/authStore';
 import { RecipeCard } from '../components/recipe/RecipeCard';
 import { ShareCollectionPanel } from '../components/collection/ShareCollectionPanel';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { useSearchParamsState } from '../hooks/useHistoryNavigation';
+import type { NavState } from '../utils/navigation';
 
 const ADDERS_VISIBLE_LIMIT = 8;
+
+interface CollectionFilters {
+  search: string;
+  /** The member whose additions are shown, or null for everyone's. */
+  addedBy: string | null;
+}
+
+// Kept in the URL (`?q=…&by=…`) so that Back from a recipe returns to the
+// same filtered collection.
+function readFilters(params: URLSearchParams): CollectionFilters {
+  return { search: params.get('q') ?? '', addedBy: params.get('by') || null };
+}
+
+function writeFilters({ search, addedBy }: CollectionFilters): URLSearchParams {
+  const params = new URLSearchParams();
+  if (search) params.set('q', search);
+  if (addedBy) params.set('by', addedBy);
+  return params;
+}
 
 export default function CollectionView() {
   const { id } = useParams<{ id: string }>();
@@ -20,8 +41,10 @@ export default function CollectionView() {
   const removeRecipe = useRemoveRecipeFromCollection();
   const acceptTransfer = useAcceptTransfer();
   const rejectTransfer = useRejectTransfer();
-  const [search, setSearch] = useState('');
-  const [adderFilter, setAdderFilter] = useState<string | null>(null);
+  const [filters, setFilters] = useSearchParamsState(readFilters, writeFilters);
+  const { search, addedBy: adderFilter } = filters;
+  const setSearch = (value: string) => setFilters({ ...filters, search: value });
+  const setAdderFilter = (value: string | null) => setFilters({ ...filters, addedBy: value });
   const [showAllAdders, setShowAllAdders] = useState(false);
   const [confirmReject, setConfirmReject] = useState(false);
 
@@ -85,7 +108,7 @@ export default function CollectionView() {
               viewerOnly={isBook}
             />
           )}
-          <Link to={`/collections/${id}/edit`}>
+          <Link to={`/collections/${id}/edit`} state={{ fromParent: true } satisfies NavState}>
             <Button size="sm" colorPalette="green" variant="outline">Manage Collection</Button>
           </Link>
         </HStack>

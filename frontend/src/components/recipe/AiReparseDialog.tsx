@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useCloseOnBack } from '../../hooks/useHistoryNavigation';
 import { Box, Button, Dialog, HStack, Portal, Text, VStack } from '@chakra-ui/react';
 import { useAiCapture } from '../../hooks/useAi';
 import { AiErrorPanel } from '../ui/AiErrorPanel';
@@ -40,6 +41,7 @@ export function AiReparseDialog({ open, recipeId, sourceUrl, missing, onCancel, 
     setFailure(null);
     onCancel();
   }
+  useCloseOnBack(open, close);
 
   return (
     <Dialog.Root open={open} onOpenChange={(e) => { if (!e.open) close(); }} placement="center">

@@ -84,7 +84,9 @@ export default function AddRecipe() {
       // A capture with no ingredients or no steps is one the parsers could not
       // read; the editor offers the AI a go at the same page on arrival.
       const suffix = result.incomplete && aiEnabled ? '?aiSuggest=1' : '';
-      navigate(`/recipes/${result.recipeId}/edit${suffix}`);
+      // Replaces the Add page: once the recipe exists, Back from it (or from
+      // the recipe it is saved as) should go where you were before adding.
+      navigate(`/recipes/${result.recipeId}/edit${suffix}`, { replace: true });
     } catch {
       // error shown below
     }
@@ -97,7 +99,7 @@ export default function AddRecipe() {
     setAiFailure(null);
     try {
       const { recipeId } = await aiCapture.mutateAsync({ url });
-      navigate(`/recipes/${recipeId}/edit`);
+      navigate(`/recipes/${recipeId}/edit`, { replace: true });
     } catch (err) {
       setAiFailure(getAiFailure(err));
     }
@@ -106,7 +108,7 @@ export default function AddRecipe() {
   const handleCreateEmpty = async () => {
     try {
       const recipe = await createRecipe.mutateAsync(undefined);
-      navigate(`/recipes/${recipe.id}/edit`);
+      navigate(`/recipes/${recipe.id}/edit`, { replace: true });
     } catch {
       // error shown below
     }

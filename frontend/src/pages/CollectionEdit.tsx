@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   Box, Button, Heading, HStack, Input, VStack, Text, Spinner
 } from '@chakra-ui/react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import {
   useCollection,
   useRenameCollection,
@@ -16,13 +16,16 @@ import {
 import { useAuthStore } from '../store/authStore';
 import { MemberRow } from '../components/collection/MemberRow';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { useGoBack, useOpenedFromParent } from '../hooks/useHistoryNavigation';
 import type { Role } from '../types';
 
 export default function CollectionEdit() {
   const { id } = useParams<{ id: string }>();
   const { data: collection, isLoading } = useCollection(id!);
   const { user } = useAuthStore();
-  const navigate = useNavigate();
+  const goBack = useGoBack();
+  // Opened with the collection's Manage button, so the collection is behind.
+  const fromCollection = useOpenedFromParent();
   const renameCollection = useRenameCollection();
   const deleteCollection = useDeleteCollection();
   const updateRole = useUpdateMemberRole();
@@ -50,10 +53,16 @@ export default function CollectionEdit() {
   const isBook = collection.isDefault;
   const ownerName = collection.members.find((m) => m.role === 'OWNER')?.user.username;
 
+  // The in-page Back button does what the phone's does.
+  const handleBack = () => goBack(fromCollection ? 1 : 0, `/collections/${id}`);
+
+  // Past this page and the collection's own, which is gone (or no longer
+  // yours to open), to wherever the collection was opened from.
+  const leaveCollectionPages = () => goBack(fromCollection ? 2 : 1, '/collections');
+
   const handleLeave = async () => {
     await leaveCollection.mutateAsync(id!);
-    setConfirmLeave(false);
-    navigate('/collections');
+    leaveCollectionPages();
   };
 
   // Everyone but the Owner comes here for one thing: to walk away from a
@@ -64,7 +73,7 @@ export default function CollectionEdit() {
         <VStack align="start" gap={6}>
           <HStack justify="space-between" w="full">
             <Heading size="lg">Manage Collection</Heading>
-            <Button variant="ghost" onClick={() => navigate(`/collections/${id}`)}>Back</Button>
+            <Button variant="ghost" onClick={handleBack}>Back</Button>
           </HStack>
 
           <Box w="full">
@@ -120,7 +129,7 @@ export default function CollectionEdit() {
         <VStack align="start" gap={6}>
           <HStack justify="space-between" w="full">
             <Heading size="lg">Edit Collection</Heading>
-            <Button variant="ghost" onClick={() => navigate(`/collections/${id}`)}>Back</Button>
+            <Button variant="ghost" onClick={handleBack}>Back</Button>
           </HStack>
           <Box w="full" p={4} bg="bg.warning" borderRadius="md" borderWidth="1px" borderColor="border.warning">
             <Text color="fg.warning" fontWeight="medium">
@@ -160,8 +169,7 @@ export default function CollectionEdit() {
 
   const handleDelete = async () => {
     await deleteCollection.mutateAsync(id!);
-    setConfirmDelete(false);
-    navigate('/collections');
+    leaveCollectionPages();
   };
 
   const handleRoleChange = async (userId: string, role: Role) => {
@@ -183,7 +191,7 @@ export default function CollectionEdit() {
       <VStack align="start" gap={6}>
         <HStack justify="space-between" w="full">
           <Heading size="lg">{isBook ? 'Manage Recipe Book' : 'Edit Collection'}</Heading>
-          <Button variant="ghost" onClick={() => navigate(`/collections/${id}`)}>Back</Button>
+          <Button variant="ghost" onClick={handleBack}>Back</Button>
         </HStack>
 
         {isBook ? (
